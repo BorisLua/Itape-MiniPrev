@@ -374,7 +374,8 @@ function renderSite() {
     const conf = s.confidence || (spreadMean === null ? "—" : spreadMean <= 0.8 ? "Alta" : spreadMean <= 1.8 ? "Média" : "Baixa");
     const riskRow = (icon, nome, d) => d ? `<div class="mrow"><span><span class="micon">${icon}</span>${nome}</span><b>${d.score} · ${riskBadge(d.label)}${d.peak_time ? " às " + d.peak_time : ""}</b></div>` : "";
     const adjRow = s.temp_adj_min ? `<div class="mrow"><span><span class="micon">${ICON.thermo}</span>Temperatura ajustada</span><b>${f1(s.temp_adj_min.temperature_2m)} – ${f1(s.temp_adj_max.temperature_2m)} °C</b></div>` : "";
-    expData.push({ loc, D });
+    expData.push({ loc, D, rawMax: s.precip_prob_max?.precipitation_probability,
+                   calMax: pc?.precip_prob_calibrated ?? s.rain_cal_max?.precip_prob_calibrated });
     return `<article class="card">
       <div class="loc-head"><span class="loc-name">${esc(NAMES[loc] || loc)}</span>
         <span class="muted">${esc(WMO[first.weather_code] || "—")}</span></div>
@@ -385,14 +386,15 @@ function renderSite() {
         ${adjRow}
         <div class="mrow"><span><span class="micon">${ICON.wind}</span>Confiança do ensemble</span><b>${conf}${spreadMean !== null ? " · spread " + f1(spreadMean) + " °C" : ""}</b></div>
         <div class="mrow"><span><span class="micon">${ICON.wind}</span>Rajada máxima</span><b>${f1(s.gust_max?.wind_gusts_10m)} km/h${at(s.gust_max)}</b></div>
-        <div class="mrow"><span><span class="micon">${ICON.drop}</span>Chuva crua → calibrada</span><b>${f1(s.precip_prob_max?.precipitation_probability)}% → ${f1(pc?.precip_prob_calibrated ?? s.rain_cal_max?.precip_prob_calibrated ?? s.precip_prob_max?.precipitation_probability)}%${at(pc)}</b></div>
+        <div class="mrow"><span><span class="micon">${ICON.drop}</span>Chuva</span><b>${f1(pc?.precip_prob_calibrated ?? s.rain_cal_max?.precip_prob_calibrated ?? s.precip_prob_max?.precipitation_probability)}%${at(pc)}</b></div>
         <div class="mrow"><span><span class="micon">${ICON.bolt}</span>Risco de temporal</span><b>${s.risk_max ? s.risk_max.storm_risk_score + " · " : ""}${riskBadge(s.risk_max?.storm_risk_label)}${at(s.risk_max)}</b></div>
       </div></article>`;
   }).join("") || '<div class="card"><p class="muted">Nenhuma previsão coletada ainda. Execute o forecaster para gerar a primeira coleta.</p></div>';
   const expRow = (icon, nome, d) => d ? `<div class="mrow"><span><span class="micon">${icon}</span>${nome}</span><b>${d.score} · ${riskBadge(d.label)}${d.peak_time ? " às " + d.peak_time : ""}</b></div>` : "";
-  $("expCards").innerHTML = expData.map(({ loc, D }) => `<article class="card">
+  $("expCards").innerHTML = expData.map(({ loc, D, rawMax, calMax }) => `<article class="card">
       <div class="loc-head"><span class="loc-name">${esc(NAMES[loc] || loc)}</span><span class="badge warn">Experimental</span></div>
       <div class="metrics">
+        <div class="mrow"><span><span class="micon">${ICON.drop}</span>Chuva crua → calibrada</span><b>${f1(rawMax)}% → ${f1(calMax ?? rawMax)}%</b></div>
         ${expRow(ICON.bolt, "Risco de raio", D.raio)}
         ${expRow(ICON.drop, "Risco de enchente", D.ench)}
         ${expRow(ICON.wind, "Risco de neblina", D.nebl)}
