@@ -1,7 +1,10 @@
 {
  "api_version": "1.0.0",
- "generated_at": "2026-12-26T02:00",
+ "generated_at": "2026-12-26T13:00",
  "level": "N1",
+ "disclaimer": "Experimental, não é alerta oficial. Defesa Civil 199, Bombeiros 193.",
+ "degraded": false,
+ "failed_locations": [],
  "models": [
   "ecmwf_ifs025",
   "gfs_seamless",
@@ -69,6 +72,25 @@
   "n_pairs": 0,
   "brier_before": null,
   "brier_after": null
+ },
+ "river": {
+  "status": "nível indisponível",
+  "available": false,
+  "stale": true,
+  "nivel_m": null,
+  "data_hora": null,
+  "fonte": null,
+  "tendencia": "indisponível",
+  "delta_m": null,
+  "upstream_rain": {
+   "local": "Pilar do Sul (ponto de referência)",
+   "available": true,
+   "is_model_estimate": true,
+   "source": "Open-Meteo (estimativa de modelo — ponto de referência Pilar do Sul, não bacia inteira)",
+   "24h_mm": 1.5,
+   "72h_mm": 3.4,
+   "7d_mm": 15.5
+  }
  },
  "locations": [
   "centro",
