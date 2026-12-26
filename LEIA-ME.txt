@@ -1,0 +1,326 @@
+============================================================
+  ITAPE-MINIPREV - GUIA SIMPLES PARA GERENCIAR O MODELO
+  (Itapetininga/SP: Centro e Vila Rio Branco)
+  Voce NAO precisa saber programar. E so usar o PAINEL.
+============================================================
+
+1) O QUE E ISSO, EM UMA FRASE
+------------------------------------------------------------
+E um programa que pega a previsao do tempo da internet
+(Open-Meteo) para os dois bairros, aprende com os dados
+reais que voce lancar e fica cada vez mais certeiro.
+
+
+2) AS 3 COISAS QUE VOCE PRECISA ENTENDER
+------------------------------------------------------------
+a) PREVISAO (informacao que vem da internet)
+   E o que o site Open-Meteo diz que vai acontecer.
+   E o nosso ponto de partida. Chamamos de "modelo cru".
+
+b) OBSERVACAO REAL (informacao que voce lanca)
+   E o que aconteceu de verdade no bairro: a temperatura
+   que fez, se choveu, a rajada de vento.
+   Sem isso, o programa nao tem como aprender.
+
+c) MODELO (o aprendizado)
+   E o ajuste que o programa faz comparando (a) com (b).
+   Ele aprende, por exemplo: "a previsao erra pra mais
+   de tarde neste bairro" e corrige sozinho.
+
+
+3) COMO ABRIR O PAINEL (passo a passo)
+------------------------------------------------------------
+Voce so precisa fazer isto quando quiser mexer no modelo:
+
+FORMA SIMPLES (recomendada):
+  De dois cliques no arquivo ABRIR_PAINEL.bat na pasta
+  C:\Itape-MiniPrev. O servidor abre sozinho numa janela
+  e o painel aparece no navegador. Para fechar, feche a
+  janela do servidor que abriu.
+
+FORMA MANUAL (se o clique duplo nao funcionar):
+Passo 1 - Aperte a tecla Windows + R ao mesmo tempo.
+Passo 2 - Digite: cmd        e aperte Enter.
+          (Abre uma telinha preta. Nao tenha medo dela.)
+Passo 3 - Cole esta linha e aperte Enter:
+          cd C:\Itape-MiniPrev
+Passo 4 - Cole esta linha e aperte Enter:
+          python server.py
+Passo 5 - Abra o navegador e entre em:
+          http://127.0.0.1:8000/admin.html   (seu painel)
+          http://127.0.0.1:8000               (pagina publica,
+                                                sem admin e sem
+                                                a sua casa)
+
+Pronto: voce esta no painel. Para fechar, volte na tela
+preta, aperte Ctrl+C e depois feche a janela.
+
+Importante: o painel so funciona enquanto a telinha preta
+do Passo 4 estiver aberta. Se fechar, o painel para.
+
+
+4) AS DUAS PAGINAS
+------------------------------------------------------------
+Pagina publica (http://127.0.0.1:8000) - para visitantes
+  - So a previsao: cartoes dos bairros, mapa com o
+    quadrado de risco, grafico, tabela hora a hora e a
+    explicacao dos niveis. SEM admin e SEM sua casa.
+
+Pagina de administracao (/admin.html) - so sua
+  - E onde voce gerencia tudo (item 5 abaixo). O
+    ABRIR_PAINEL.bat abre direto nesta pagina. Nela ha
+    um botao "Site publico" para voltar.
+
+
+5) O QUE FAZER NO PAINEL ADMIN (botao por botao)
+------------------------------------------------------------
+[ Registrar observacao real ]
+  Quando voce souber a temperatura real, se choveu ou a
+  rajada, preencha: bairro, hora, temperatura, choveu?
+  e rajada, e aperte "Salvar observacao".
+  Dica: lance pelo menos 1-2 observacoes por dia para o
+  modelo aprender rapido. Precisa de 30 ou mais no total
+  para o Nivel 3 entrar em acao.
+
+[ Recalcular vies (Nivel 2) ]
+  O "vies" e o erro que se repete (ex.: a previsao sempre
+  erra 2 graus pra mais a tarde). Este botao recalcula
+  essas correcoes simples com os dados mais novos.
+
+[ Treinar Nivel 3 e promover se aprovado ]
+  Este e o treino do modelo esperto (o Nivel 3).
+  Ele so e usado se, no teste, for MELHOR que a previsao
+  crua. Se for pior, o programa mantem o modelo anterior
+  e avisa o motivo. Voce nao corre risco de piorar.
+
+[ Launch Especial de Modelo ]  (o botao de festa)
+  Como um balao meteorologico lancado antes de um evento
+  grande. Use antes de Reveillon, festa, frente fria ou
+  quando anunciar temporal. Escreva o nome do evento
+  (ex.: "Frente fria de sabado") e aperte o botao.
+  Ele faz tudo em sequencia:
+    1. recalcula o vies,
+    2. treina o modelo e promove so se passar no teste,
+    3. busca uma previsao nova na hora,
+    4. anota no historico de launches.
+  Acompanhe o resultado na caixinha de texto logo abaixo.
+
+[ Excluir ] (na lista de observacoes)
+  Apaga uma observacao lancada errada. Use sem medo.
+
+[ Baixar CSV ]
+  Baixa copias dos arquivos de dados, se precisar guardar
+  ou mandar para alguem. E copia - nao mexe no original.
+
+
+6) O APRENDIZADO AUTOMATICO (funciona sozinho)
+------------------------------------------------------------
+Todo dia as 20:00 o computador faz sozinho:
+  - recalcula o vies,
+  - treina o modelo de novo com os dados novos,
+  - usa o modelo novo SOMENTE se ele passar no teste,
+  - anota o resultado no arquivo auto_learn_log.csv.
+
+Voce nao precisa fazer nada as 20:00. Mas o aprendizado so
+acontece se existirem observacoes reais suas no sistema.
+Sem observacao lancada, ele anota "dados insuficientes"
+e continua usando o modelo que ja esta valendo.
+
+Para ver o que aconteceu ontem as 20:00, abra o arquivo
+auto_learn_log.csv (pode abrir com o Bloco de Notas).
+
+
+7) COMO SABER SE O MODELO ESTA BOM
+------------------------------------------------------------
+No painel Admin, olhe o cartao "Modelo em producao":
+
+- "Nivel 3 em producao": modelo novo aprovado e ativo.
+- "Nivel 2": valendo a correcao simples de vies.
+- "Nivel 1 / modelo cru": ainda sem correcao suficiente.
+
+Os numeros do teste, em linguagem simples:
+- MAE/RMSE de temperatura: quanto menor, melhor.
+  (E o erro medio em graus. Ex.: MAE 0,3 = erra ~0,3 grau.)
+- Brier de chuva: quanto menor, melhor.
+  (0 perfeito, 0,25 chute. Abaixo de 0,15 ja e bom.)
+
+Se um treino for rejeitado, o painel mostra o motivo,
+por exemplo: "temperatura nao bateu o cru" ou
+"pares insuficientes". Isso e protecao, nao erro grave.
+
+
+8) ROTINA RECOMENDADA (simples)
+------------------------------------------------------------
+Todo dia (2 min):
+  - Lance a observacao real do dia no painel Admin.
+Toda semana (5 min):
+  - Abra o painel, veja o cartao "Modelo em producao" e
+    confira o auto_learn_log.csv.
+Antes de um evento grande:
+  - Use o Launch Especial com o nome do evento.
+Quando quiser ver a previsao:
+  - Abra a tela "Previsao" do painel.
+
+
+9) OS AGENDAMENTOS (o que o relogio do Windows faz)
+------------------------------------------------------------
+07:00 e 19:00  - busca uma previsao nova na internet.
+20:00          - aprendizado automatico (item 6 acima).
+O resto do tempo o programa fica parado, sem gastar nada.
+
+
+10) OS ARQUIVOS DA PASTA (o que e cada um)
+------------------------------------------------------------
+index.html            - pagina publica (visitantes).
+admin.html            - seu painel de administracao.
+server.py             - o que mantem o painel no ar
+                        (voce nao precisa abrir este arquivo).
+forecaster.py         - busca a previsao na internet.
+log_real.py           - outra forma de lancar observacao
+                        pelo terminal (o painel faz o mesmo).
+bias_corrector.py     - calcula o Nivel 2 (vies).
+train_model.py        - treina o Nivel 3.
+auto_learn.py         - aprendizado automatico das 20:00.
+forecasts_log.csv     - historico de previsoes. NAO APAGUE.
+observations_log.csv  - suas observacoes reais. NAO APAGUE.
+bias_stats.json       - correcoes do Nivel 2 (automatico).
+model_weights.json    - o modelo Nivel 3 em producao.
+                        Se existir, o painel usa ele.
+launches_log.csv      - historico dos Launchs Especiais.
+auto_learn_log.csv    - historico do aprendizado das 20:00.
+agendar.ps1           - instala/remove os horarios automaticos.
+
+Regra de ouro: voce so precisa mexer no PAINEL. Os
+arquivos de dados sao escritos pelo sistema sozinho.
+
+
+11) PROBLEMAS COMUNS
+------------------------------------------------------------
+"Entrando no site da erro / pagina nao carrega"
+  -> O painel nao esta aberto. Repita o item 3, do passo 1.
+     A telinha preta precisa ficar aberta.
+
+"Aparece 'dados insuficientes'"
+  -> Normal no comeco. Lancem mais observacoes reais ate
+     passar de 30. O aprendizado das 20:00 avisa sozinho.
+
+"O treino foi rejeitado / anterior mantido"
+  -> O modelo novo nao bateu o cru no teste, entao o bom
+     continua valendo. Lance mais observacoes e tente de
+     novo depois de alguns dias.
+
+"Ajustado igual ao cru na previsao"
+  -> Significa que ainda nao ha correcao valida suficiente
+     para aquele bairro. Continue alimentando o sistema.
+
+"Sem internet"
+  -> A previsao nova falha, mas tudo que ja esta salvo
+     (modelo, vies, historico) continua funcionando.
+
+
+12) O QUE NAO FAZER
+------------------------------------------------------------
+- Nao apague os arquivos .csv de historico.
+- Nao edite os arquivos de dados na mao.
+- Nao invente observacoes: dado errado ensina errado.
+- Nao apague o model_weights.json achando que e lixo:
+  ele e o modelo atualmente em producao.
+
+
+13) RESUMO EM 5 LINHAS
+------------------------------------------------------------
+1. Voce lanca a realidade (observacoes) no painel.
+2. As 20:00 o sistema aprende sozinho com esses dados.
+3. O modelo novo so vale se for melhor que a previsao crua.
+4. Antes de evento grande, use o Launch Especial.
+5. O resto e automatico - voce so gerencia pelo painel.
+
+
+14) PUBLICAR NO GITHUB (passo a passo, com GitHub Desktop)
+------------------------------------------------------------
+Objetivo: a pagina publica (/docs) e a API estatica
+(api/v1/*.json) ficam no ar sozinhas, atualizadas pelos
+robos (Actions) as 07:00, 19:00 e 20:00. O admin continua
+so no seu PC (ABRIR_PAINEL.bat) - o GitHub Pages so
+publica a pasta docs/, nunca o admin.
+
+ANTES: confirme que o admin local funciona
+ 1. De dois cliques em ABRIR_PAINEL.bat.
+ 2. O navegador abre http://127.0.0.1:8000/admin.html
+    e no canto superior aparece "API v1.0.0 ativa".
+ 3. Teste sem perigo: clique em "Recalcular vies (N2)".
+    A caixinha preta mostra o resultado.
+ (Se mostrar "Servidor offline", feche e abra o .bat
+  de novo e aguarde 3 segundos.)
+
+PUBLICAR O REPOSITORIO (uma vez so)
+ 1. Abra o GitHub Desktop e faca login na sua conta
+    GitHub (se pedir, autorize no navegador).
+ 2. Menu File > Add local repository...
+ 3. Escolha a pasta C:\Itape-MiniPrev e clique em
+    "Add repository". Se aparecer "create a repository
+    here?", clique em criar.
+ 4. No topo do GitHub Desktop clique em
+    Publish repository.
+ 5. Na janelinha: Nome = itape-miniprev (pode ser outro),
+    descricao opcional, e DESMARQUE "Keep this code
+    private" (o GitHub Pages gratis precisa publico).
+ 6. Clique em Publish repository e aguarde a barrinha
+    de envio terminar.
+
+LIGAR A PAGINA PUBLICA
+ 1. No GitHub Desktop: menu Repository >
+    "Open in browser" (abre o repositorio no site).
+ 2. Na pagina do repositorio: aba Settings.
+ 3. No menu lateral: Pages.
+ 4. Em "Build and deployment": Source =
+    "Deploy from a branch".
+ 5. Branch = main e pasta = /docs (IMPORTANTE: /docs,
+    nao a raiz). Clique em Save.
+ 6. Aguarde 1-2 minutos ate aparecer a faixa verde com
+    o endereco: https://SEU-USUARIO.github.io/NOME/
+ 7. Abra esse endereco: e a pagina publica (sem admin,
+    sem a sua casa). Teste tambem a API publica:
+    .../api/v1/status.json e
+    .../api/v1/forecasts/latest.json
+
+TESTAR OS ROBOS NA HORA (opcional, recomendado)
+ 1. No repositorio, aba Actions.
+ 2. A esquerda: "Coleta de previsao (07h e 19h...)".
+ 3. Botao "Run workflow" > branch main > Run workflow.
+ 4. Aguarde a bolinha ficar verde. No historico do
+    repo aparecera um commit "coleta automatica ...".
+ 5. Atualize a pagina publica (F5) e veja o horario
+    do snapshot no topo.
+
+DEPOIS DE PUBLICADO - ROTINA
+ - Coletas (07h/19h) e aprendizado (20h) agora sao do
+   GitHub. Para nao duplicar, desligue as tarefas
+   locais uma vez so:
+     Windows+R > powershell
+     cd C:\Itape-MiniPrev
+     powershell -ExecutionPolicy Bypass -File .\agendar.ps1 -Remove
+ - O admin local continua igual (ABRIR_PAINEL.bat).
+ - Observacao nova lancada no admin: abra o GitHub
+   Desktop, escreva qualquer resumo, clique em
+   Commit to main e depois Push origin. So assim o
+   robo das 20:00 enxerga a observacao nova.
+ - Se o GitHub Desktop mostrar "Pull" pendente, clique
+   nele antes de commitar (traz as mudancas dos robos).
+
+SE ALGO DER ERRADO
+ - Pagina publica da erro 404: confira em Settings >
+   Pages se esta Branch main + pasta /docs e espere
+   2 minutos. Publico nao e servido da raiz.
+ - Botao "Publish repository" nao aparece: voce ainda
+   nao fez login no GitHub Desktop (passo 1).
+ - Actions com X vermelho: abra a execucao, clique na
+   etapa que falhou e leia as ultimas linhas (quase
+   sempre e internet/API do Open-Meteo fora do ar por
+   alguns minutos; o proximo horario tenta de novo).
+ - Pagina publica desatualizada: veja o horario em
+   "Snapshot publico" no topo e a aba Actions (a
+   ultima execucao verde foi quando?).
+ - Deploy travado no PC: Fetch/Pull no GitHub Desktop
+   antes de commitar de novo.
+============================================================

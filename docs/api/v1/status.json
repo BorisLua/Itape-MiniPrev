@@ -1,0 +1,38 @@
+{
+ "api_version": "1.0.0",
+ "generated_at": "2026-12-26T01:00",
+ "level": "N1",
+ "models": [
+  "ecmwf_ifs025",
+  "gfs_seamless",
+  "icon_seamless"
+ ],
+ "weights": {
+  "ecmwf_ifs025": 0.333,
+  "gfs_seamless": 0.333,
+  "icon_seamless": 0.333
+ },
+ "model_mae_14d_temp": {
+  "ecmwf_ifs025": null,
+  "gfs_seamless": null,
+  "icon_seamless": null
+ },
+ "calibration": {
+  "status": "aguardando_dados",
+  "n_pairs": 0,
+  "brier_before": null,
+  "brier_after": null
+ },
+ "locations": [
+  "centro",
+  "vila_rio_branco"
+ ],
+ "endpoints": [
+  "health.json",
+  "status.json",
+  "forecasts/latest.json",
+  "locations/centro.json",
+  "locations/vila_rio_branco.json",
+  "index.json"
+ ]
+}

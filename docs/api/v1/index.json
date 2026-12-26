@@ -1,0 +1,12 @@
+{
+ "api_version": "1.0.0",
+ "generated_at": "2026-12-26T01:00",
+ "description": "API publica somente leitura do Itape-MiniPrev (Centro e Vila Rio Branco, Itapetininga/SP).",
+ "endpoints": {
+  "/api/v1/health.json": "situacao do servico de dados",
+  "/api/v1/status.json": "nivel do modelo, calibracao e modelos do ensemble",
+  "/api/v1/forecasts/latest.json": "ultima previsao completa dos dois bairros (24h, riscos Raio/Enchente/Neblina)",
+  "/api/v1/locations/centro.json": "ultima previsao do Centro",
+  "/api/v1/locations/vila_rio_branco.json": "ultima previsao da Vila Rio Branco"
+ }
+}

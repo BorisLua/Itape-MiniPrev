@@ -1,0 +1,35 @@
+name: Aprendizado automatico (20h - America/Sao_Paulo)
+
+on:
+  schedule:
+    - cron: "0 23 * * *"   # 20:00 em Sao Paulo (UTC-3)
+  workflow_dispatch:       # botao manual na aba Actions
+
+permissions:
+  contents: write
+
+concurrency:
+  group: aprendizado
+  cancel-in-progress: false
+
+jobs:
+  aprendizado:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Rodar aprendizado (vies N2 + treino N3 com trava de validacao)
+        run: python auto_learn.py
+      - name: Publicar mudancas (bias_stats, modelo e log)
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "Sem mudancas."
+          else
+            git commit -m "aprendizado automatico $(date -u +%F_%H:%M)UTC"
+            git push
+          fi

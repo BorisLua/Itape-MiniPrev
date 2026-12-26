@@ -1,0 +1,379 @@
+{
+ "generated_at": "2026-12-26T01:35",
+ "min_pairs": 10,
+ "pairs_matched": 0,
+ "locations": {
+  "centro": {
+   "geral": {
+    "temp_c": {
+     "n": 0,
+     "bias": null
+    },
+    "gust_kmh": {
+     "n": 0,
+     "bias": null
+    },
+    "rain_prob": {
+     "n": 0,
+     "bias": null
+    }
+   },
+   "combinacoes": {
+    "madrugada|curto": {
+     "temp_c_n": 0,
+     "temp_c_bias": null,
+     "temp_c_bias_efetivo": null,
+     "temp_c_fonte": "sem_correcao",
+     "gust_kmh_n": 0,
+     "gust_kmh_bias": null,
+     "gust_kmh_bias_efetivo": null,
+     "gust_kmh_fonte": "sem_correcao",
+     "rain_prob_n": 0,
+     "rain_prob_bias": null,
+     "rain_prob_bias_efetivo": null,
+     "rain_prob_fonte": "sem_correcao"
+    },
+    "madrugada|medio": {
+     "temp_c_n": 0,
+     "temp_c_bias": null,
+     "temp_c_bias_efetivo": null,
+     "temp_c_fonte": "sem_correcao",
+     "gust_kmh_n": 0,
+     "gust_kmh_bias": null,
+     "gust_kmh_bias_efetivo": null,
+     "gust_kmh_fonte": "sem_correcao",
+     "rain_prob_n": 0,
+     "rain_prob_bias": null,
+     "rain_prob_bias_efetivo": null,
+     "rain_prob_fonte": "sem_correcao"
+    },
+    "madrugada|longo": {
+     "temp_c_n": 0,
+     "temp_c_bias": null,
+     "temp_c_bias_efetivo": null,
+     "temp_c_fonte": "sem_correcao",
+     "gust_kmh_n": 0,
+     "gust_kmh_bias": null,
+     "gust_kmh_bias_efetivo": null,
+     "gust_kmh_fonte": "sem_correcao",
+     "rain_prob_n": 0,
+     "rain_prob_bias": null,
+     "rain_prob_bias_efetivo": null,
+     "rain_prob_fonte": "sem_correcao"
+    },
+    "manha|curto": {
+     "temp_c_n": 0,
+     "temp_c_bias": null,
+     "temp_c_bias_efetivo": null,
+     "temp_c_fonte": "sem_correcao",
+     "gust_kmh_n": 0,
+     "gust_kmh_bias": null,
+     "gust_kmh_bias_efetivo": null,
+     "gust_kmh_fonte": "sem_correcao",
+     "rain_prob_n": 0,
+     "rain_prob_bias": null,
+     "rain_prob_bias_efetivo": null,
+     "rain_prob_fonte": "sem_correcao"
+    },
+    "manha|medio": {
+     "temp_c_n": 0,
+     "temp_c_bias": null,
+     "temp_c_bias_efetivo": null,
+     "temp_c_fonte": "sem_correcao",
+     "gust_kmh_n": 0,
+     "gust_kmh_bias": null,
+     "gust_kmh_bias_efetivo": null,
+     "gust_kmh_fonte": "sem_correcao",
+     "rain_prob_n": 0,
+     "rain_prob_bias": null,
+     "rain_prob_bias_efetivo": null,
+     "rain_prob_fonte": "sem_correcao"
+    },
+    "manha|longo": {
+     "temp_c_n": 0,
+     "temp_c_bias": null,
+     "temp_c_bias_efetivo": null,
+     "temp_c_fonte": "sem_correcao",
+     "gust_kmh_n": 0,
+     "gust_kmh_bias": null,
+     "gust_kmh_bias_efetivo": null,
+     "gust_kmh_fonte": "sem_correcao",
+     "rain_prob_n": 0,
+     "rain_prob_bias": null,
+     "rain_prob_bias_efetivo": null,
+     "rain_prob_fonte": "sem_correcao"
+    },
+    "tarde|curto": {
+     "temp_c_n": 0,
+     "temp_c_bias": null,
+     "temp_c_bias_efetivo": null,
+     "temp_c_fonte": "sem_correcao",
+     "gust_kmh_n": 0,
+     "gust_kmh_bias": null,
+     "gust_kmh_bias_efetivo": null,
+     "gust_kmh_fonte": "sem_correcao",
+     "rain_prob_n": 0,
+     "rain_prob_bias": null,
+     "rain_prob_bias_efetivo": null,
+     "rain_prob_fonte": "sem_correcao"
+    },
+    "tarde|medio": {
+     "temp_c_n": 0,
+     "temp_c_bias": null,
+     "temp_c_bias_efetivo": null,
+     "temp_c_fonte": "sem_correcao",
+     "gust_kmh_n": 0,
+     "gust_kmh_bias": null,
+     "gust_kmh_bias_efetivo": null,
+     "gust_kmh_fonte": "sem_correcao",
+     "rain_prob_n": 0,
+     "rain_prob_bias": null,
+     "rain_prob_bias_efetivo": null,
+     "rain_prob_fonte": "sem_correcao"
+    },
+    "tarde|longo": {
+     "temp_c_n": 0,
+     "temp_c_bias": null,
+     "temp_c_bias_efetivo": null,
+     "temp_c_fonte": "sem_correcao",
+     "gust_kmh_n": 0,
+     "gust_kmh_bias": null,
+     "gust_kmh_bias_efetivo": null,
+     "gust_kmh_fonte": "sem_correcao",
+     "rain_prob_n": 0,
+     "rain_prob_bias": null,
+     "rain_prob_bias_efetivo": null,
+     "rain_prob_fonte": "sem_correcao"
+    },
+    "noite|curto": {
+     "temp_c_n": 0,
+     "temp_c_bias": null,
+     "temp_c_bias_efetivo": null,
+     "temp_c_fonte": "sem_correcao",
+     "gust_kmh_n": 0,
+     "gust_kmh_bias": null,
+     "gust_kmh_bias_efetivo": null,
+     "gust_kmh_fonte": "sem_correcao",
+     "rain_prob_n": 0,
+     "rain_prob_bias": null,
+     "rain_prob_bias_efetivo": null,
+     "rain_prob_fonte": "sem_correcao"
+    },
+    "noite|medio": {
+     "temp_c_n": 0,
+     "temp_c_bias": null,
+     "temp_c_bias_efetivo": null,
+     "temp_c_fonte": "sem_correcao",
+     "gust_kmh_n": 0,
+     "gust_kmh_bias": null,
+     "gust_kmh_bias_efetivo": null,
+     "gust_kmh_fonte": "sem_correcao",
+     "rain_prob_n": 0,
+     "rain_prob_bias": null,
+     "rain_prob_bias_efetivo": null,
+     "rain_prob_fonte": "sem_correcao"
+    },
+    "noite|longo": {
+     "temp_c_n": 0,
+     "temp_c_bias": null,
+     "temp_c_bias_efetivo": null,
+     "temp_c_fonte": "sem_correcao",
+     "gust_kmh_n": 0,
+     "gust_kmh_bias": null,
+     "gust_kmh_bias_efetivo": null,
+     "gust_kmh_fonte": "sem_correcao",
+     "rain_prob_n": 0,
+     "rain_prob_bias": null,
+     "rain_prob_bias_efetivo": null,
+     "rain_prob_fonte": "sem_correcao"
+    }
+   }
+  },
+  "vila_rio_branco": {
+   "geral": {
+    "temp_c": {
+     "n": 0,
+     "bias": null
+    },
+    "gust_kmh": {
+     "n": 0,
+     "bias": null
+    },
+    "rain_prob": {
+     "n": 0,
+     "bias": null
+    }
+   },
+   "combinacoes": {
+    "madrugada|curto": {
+     "temp_c_n": 0,
+     "temp_c_bias": null,
+     "temp_c_bias_efetivo": null,
+     "temp_c_fonte": "sem_correcao",
+     "gust_kmh_n": 0,
+     "gust_kmh_bias": null,
+     "gust_kmh_bias_efetivo": null,
+     "gust_kmh_fonte": "sem_correcao",
+     "rain_prob_n": 0,
+     "rain_prob_bias": null,
+     "rain_prob_bias_efetivo": null,
+     "rain_prob_fonte": "sem_correcao"
+    },
+    "madrugada|medio": {
+     "temp_c_n": 0,
+     "temp_c_bias": null,
+     "temp_c_bias_efetivo": null,
+     "temp_c_fonte": "sem_correcao",
+     "gust_kmh_n": 0,
+     "gust_kmh_bias": null,
+     "gust_kmh_bias_efetivo": null,
+     "gust_kmh_fonte": "sem_correcao",
+     "rain_prob_n": 0,
+     "rain_prob_bias": null,
+     "rain_prob_bias_efetivo": null,
+     "rain_prob_fonte": "sem_correcao"
+    },
+    "madrugada|longo": {
+     "temp_c_n": 0,
+     "temp_c_bias": null,
+     "temp_c_bias_efetivo": null,
+     "temp_c_fonte": "sem_correcao",
+     "gust_kmh_n": 0,
+     "gust_kmh_bias": null,
+     "gust_kmh_bias_efetivo": null,
+     "gust_kmh_fonte": "sem_correcao",
+     "rain_prob_n": 0,
+     "rain_prob_bias": null,
+     "rain_prob_bias_efetivo": null,
+     "rain_prob_fonte": "sem_correcao"
+    },
+    "manha|curto": {
+     "temp_c_n": 0,
+     "temp_c_bias": null,
+     "temp_c_bias_efetivo": null,
+     "temp_c_fonte": "sem_correcao",
+     "gust_kmh_n": 0,
+     "gust_kmh_bias": null,
+     "gust_kmh_bias_efetivo": null,
+     "gust_kmh_fonte": "sem_correcao",
+     "rain_prob_n": 0,
+     "rain_prob_bias": null,
+     "rain_prob_bias_efetivo": null,
+     "rain_prob_fonte": "sem_correcao"
+    },
+    "manha|medio": {
+     "temp_c_n": 0,
+     "temp_c_bias": null,
+     "temp_c_bias_efetivo": null,
+     "temp_c_fonte": "sem_correcao",
+     "gust_kmh_n": 0,
+     "gust_kmh_bias": null,
+     "gust_kmh_bias_efetivo": null,
+     "gust_kmh_fonte": "sem_correcao",
+     "rain_prob_n": 0,
+     "rain_prob_bias": null,
+     "rain_prob_bias_efetivo": null,
+     "rain_prob_fonte": "sem_correcao"
+    },
+    "manha|longo": {
+     "temp_c_n": 0,
+     "temp_c_bias": null,
+     "temp_c_bias_efetivo": null,
+     "temp_c_fonte": "sem_correcao",
+     "gust_kmh_n": 0,
+     "gust_kmh_bias": null,
+     "gust_kmh_bias_efetivo": null,
+     "gust_kmh_fonte": "sem_correcao",
+     "rain_prob_n": 0,
+     "rain_prob_bias": null,
+     "rain_prob_bias_efetivo": null,
+     "rain_prob_fonte": "sem_correcao"
+    },
+    "tarde|curto": {
+     "temp_c_n": 0,
+     "temp_c_bias": null,
+     "temp_c_bias_efetivo": null,
+     "temp_c_fonte": "sem_correcao",
+     "gust_kmh_n": 0,
+     "gust_kmh_bias": null,
+     "gust_kmh_bias_efetivo": null,
+     "gust_kmh_fonte": "sem_correcao",
+     "rain_prob_n": 0,
+     "rain_prob_bias": null,
+     "rain_prob_bias_efetivo": null,
+     "rain_prob_fonte": "sem_correcao"
+    },
+    "tarde|medio": {
+     "temp_c_n": 0,
+     "temp_c_bias": null,
+     "temp_c_bias_efetivo": null,
+     "temp_c_fonte": "sem_correcao",
+     "gust_kmh_n": 0,
+     "gust_kmh_bias": null,
+     "gust_kmh_bias_efetivo": null,
+     "gust_kmh_fonte": "sem_correcao",
+     "rain_prob_n": 0,
+     "rain_prob_bias": null,
+     "rain_prob_bias_efetivo": null,
+     "rain_prob_fonte": "sem_correcao"
+    },
+    "tarde|longo": {
+     "temp_c_n": 0,
+     "temp_c_bias": null,
+     "temp_c_bias_efetivo": null,
+     "temp_c_fonte": "sem_correcao",
+     "gust_kmh_n": 0,
+     "gust_kmh_bias": null,
+     "gust_kmh_bias_efetivo": null,
+     "gust_kmh_fonte": "sem_correcao",
+     "rain_prob_n": 0,
+     "rain_prob_bias": null,
+     "rain_prob_bias_efetivo": null,
+     "rain_prob_fonte": "sem_correcao"
+    },
+    "noite|curto": {
+     "temp_c_n": 0,
+     "temp_c_bias": null,
+     "temp_c_bias_efetivo": null,
+     "temp_c_fonte": "sem_correcao",
+     "gust_kmh_n": 0,
+     "gust_kmh_bias": null,
+     "gust_kmh_bias_efetivo": null,
+     "gust_kmh_fonte": "sem_correcao",
+     "rain_prob_n": 0,
+     "rain_prob_bias": null,
+     "rain_prob_bias_efetivo": null,
+     "rain_prob_fonte": "sem_correcao"
+    },
+    "noite|medio": {
+     "temp_c_n": 0,
+     "temp_c_bias": null,
+     "temp_c_bias_efetivo": null,
+     "temp_c_fonte": "sem_correcao",
+     "gust_kmh_n": 0,
+     "gust_kmh_bias": null,
+     "gust_kmh_bias_efetivo": null,
+     "gust_kmh_fonte": "sem_correcao",
+     "rain_prob_n": 0,
+     "rain_prob_bias": null,
+     "rain_prob_bias_efetivo": null,
+     "rain_prob_fonte": "sem_correcao"
+    },
+    "noite|longo": {
+     "temp_c_n": 0,
+     "temp_c_bias": null,
+     "temp_c_bias_efetivo": null,
+     "temp_c_fonte": "sem_correcao",
+     "gust_kmh_n": 0,
+     "gust_kmh_bias": null,
+     "gust_kmh_bias_efetivo": null,
+     "gust_kmh_fonte": "sem_correcao",
+     "rain_prob_n": 0,
+     "rain_prob_bias": null,
+     "rain_prob_bias_efetivo": null,
+     "rain_prob_fonte": "sem_correcao"
+    }
+   }
+  }
+ }
+}
