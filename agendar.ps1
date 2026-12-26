@@ -1,9 +1,9 @@
-# Agendador (Windows Task Scheduler) — Itape-MiniPrev
+﻿# Agendador (Windows Task Scheduler) — Itape-MiniPrev
 # Instalar:  powershell -ExecutionPolicy Bypass -File .\agendar.ps1
 # Remover:   powershell -ExecutionPolicy Bypass -File .\agendar.ps1 -Remove
-# Horarios:  previsao -Hour1 7 -Hour2 19 (padrao); aprendizado automatico
-#            diario -LearnHour 20 (padrao; roda auto_learn.py)
-param([int]$Hour1 = 7, [int]$Hour2 = 19, [int]$LearnHour = 20, [switch]$Remove)
+# Horarios:  previsao -Hour1 1 -Hour2 7 -Hour3 13 -Hour4 19 (padrao, 4x/dia);
+#            aprendizado automatico diario -LearnHour 20 (padrao; roda auto_learn.py)
+param([int]$Hour1 = 1, [int]$Hour2 = 7, [int]$Hour3 = 13, [int]$Hour4 = 19, [int]$LearnHour = 20, [switch]$Remove)
 
 $TaskName = "Itape-MiniPrev-Forecast"
 $LearnTask = "Itape-MiniPrev-AutoLearn"
@@ -23,12 +23,14 @@ $action    = New-ScheduledTaskAction -Execute $Python -Argument "`"$Script`"" -W
 $triggers  = @(
     New-ScheduledTaskTrigger -Daily -At ([datetime]::Today.AddHours($Hour1))
     New-ScheduledTaskTrigger -Daily -At ([datetime]::Today.AddHours($Hour2))
+    New-ScheduledTaskTrigger -Daily -At ([datetime]::Today.AddHours($Hour3))
+    New-ScheduledTaskTrigger -Daily -At ([datetime]::Today.AddHours($Hour4))
 )
 $settings  = New-ScheduledTaskSettingsSet -StartWhenAvailable -MultipleInstances IgnoreNew `
                -ExecutionTimeLimit (New-TimeSpan -Minutes 5)
 Register-ScheduledTask -TaskName $TaskName -Action $action -Trigger $triggers `
-    -Settings $settings -Description "Mini forecaster Itapetininga (Open-Meteo) 2x/dia" -Force | Out-Null
-Write-Host "OK: '$TaskName' agendada para $($Hour1):00 e $($Hour2):00 diarios."
+    -Settings $settings -Description "Mini forecaster Itapetininga (Open-Meteo) 4x/dia" -Force | Out-Null
+Write-Host "OK: '$TaskName' agendada para $($Hour1):00, $($Hour2):00, $($Hour3):00 e $($Hour4):00 diarios."
 Write-Host "Log: $Dir\forecasts_log.csv"
 
 $learnAction   = New-ScheduledTaskAction -Execute $Python -Argument "`"$LearnScript`"" -WorkingDirectory $Dir

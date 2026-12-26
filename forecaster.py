@@ -14,14 +14,29 @@ calibrada (Platt) e os indices de Raio, Enchente e Neblina. Resumo da
 corrida em last_snapshot.json (< 10 KB) e API publica em api/v1/*.json.
 Uso:  python forecaster.py
 """
+import argparse
 import csv
+import gzip
 import json
 import math
 import sys
 import urllib.request
 from collections import deque
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
+
+SAO_PAULO_TZ = timezone(timedelta(hours=-3), "America/Sao_Paulo")  # fixo UTC-3, sem horario de verao
+
+
+def to_sao_paulo(dt):
+    """Qualquer instante -> naive no fuso fixo de Sao Paulo (UTC-3)."""
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=SAO_PAULO_TZ)
+    return dt.astimezone(SAO_PAULO_TZ).replace(tzinfo=None)
+
+
+def sao_paulo_now():
+    return datetime.now(tz=SAO_PAULO_TZ).replace(tzinfo=None)
 
 # --- Configuracao: os dois pontos (lat/lon) -------------------------------
 POINTS = {
@@ -33,6 +48,10 @@ OBS_PATH = Path(__file__).with_name("observations_log.csv")
 BIAS_PATH = Path(__file__).with_name("bias_stats.json")
 MODEL_PATH = Path(__file__).with_name("model_weights.json")
 SNAPSHOT_PATH = Path(__file__).with_name("last_snapshot.json")
+RIVER_LOG_PATH = Path(__file__).with_name("river_log.csv")
+RIVER_FIELDS = ["data_hora", "nivel_m", "fonte"]
+PILAR_DO_SUL_COORDS = (-23.8079, -47.7232)  # centro de Pilar do Sul (ponto de referencia, nao bacia inteira)
+DISCLAIMER = "Experimental, não é alerta oficial. Defesa Civil 199, Bombeiros 193."
 MODELS = ("ecmwf_ifs025", "gfs_seamless", "icon_seamless",
           "gem_seamless", "bom_access_global", "meteofrance_seamless")
 HORIZON_HOURS = 24          # painel e log: proximas 24h
@@ -67,7 +86,7 @@ def fetch(lat, lon):
     (ex.: temperature_2m_ecmwf_ifs025), para fazermos o blend local."""
     url = (f"{API}?latitude={lat}&longitude={lon}&hourly={HOURLY}"
            f"&models={','.join(MODELS)}"
-           "&timezone=America%2FSao_Paulo&past_hours=3&forecast_days=2")
+           "&timezone=America%2FSao_Paulo&past_hours=24&forecast_days=2")
     req = urllib.request.Request(url, headers={"User-Agent": "itape-miniprev/1.0"})
     with urllib.request.urlopen(req, timeout=40) as resp:
         return json.load(resp)["hourly"]
@@ -158,31 +177,54 @@ def load_obs_index():
     return idx
 
 
+def iter_forecast_rows():
+    """Itera em streaming sobre os arquivos .csv.gz mensais e o forecasts_log.csv ativo."""
+    archive_dir = CSV_PATH.parent / "archive"
+    if archive_dir.exists():
+        for gz_path in sorted(archive_dir.glob("forecasts_log_*.csv.gz")):
+            try:
+                with gzip.open(gz_path, "rt", newline="", encoding="utf-8") as f:
+                    for r in csv.DictReader(f):
+                        yield r
+            except (OSError, EOFError):
+                continue
+    if CSV_PATH.exists():
+        with CSV_PATH.open(newline="", encoding="utf-8") as f:
+            for r in csv.DictReader(f):
+                yield r
+
+
 def ensemble_weights(run_hour):
     """Pesos por modelo pelo MAE de temperatura dos ultimos 14 dias (janela
     movel sobre o historico ja ocorrido). Sem historio suficiente: iguais."""
     equal = ([1.0 / len(MODELS)] * len(MODELS), {m: None for m in MODELS}, {m: 0 for m in MODELS})
     idx = load_obs_index()
-    if not idx or not CSV_PATH.exists():
+    if not idx:
         return equal
     acc = {m: [0.0, 0] for m in MODELS}
     start = run_hour - timedelta(days=14)
-    with CSV_PATH.open(newline="", encoding="utf-8") as f:
-        for r in csv.DictReader(f):
-            try:
-                target = datetime.fromisoformat(r["target_time"])
-            except (KeyError, ValueError):
-                continue
-            if not (start <= target <= run_hour):
-                continue
-            o = idx.get((r.get("location_id"), target.isoformat(timespec="minutes")))
-            if not o or o[0] is None:
-                continue
-            for m in MODELS:
-                tv = num(r.get(f"temp_{m}"))
-                if tv is not None:
-                    acc[m][0] += abs(tv - o[0])
-                    acc[m][1] += 1
+    best = {}   # (bairro, hora-alvo) -> linha de menor antecedencia (sem repetir repetições)
+    for r in iter_forecast_rows():
+        try:
+            target = datetime.fromisoformat(r["target_time"])
+        except (KeyError, ValueError):
+            continue
+        if not (start <= target <= run_hour):
+            continue
+        key = (r.get("location_id"), target.isoformat(timespec="minutes"))
+        lead = num(r.get("lead_time_hours"))
+        lead = lead if lead is not None else 1e9
+        if key not in best or lead < best[key][0]:
+            best[key] = (lead, r)
+    for (loc, t_iso), (_lead, r) in best.items():
+        o = idx.get((loc, t_iso))
+        if not o or o[0] is None:
+            continue
+        for m in MODELS:
+            tv = num(r.get(f"temp_{m}"))
+            if tv is not None:
+                acc[m][0] += abs(tv - o[0])
+                acc[m][1] += 1
     maes = {m: (acc[m][0] / acc[m][1] if acc[m][1] >= 10 else None) for m in MODELS}
     have = [v for v in maes.values() if v is not None]
     counts = {m: acc[m][1] for m in MODELS}
@@ -229,28 +271,31 @@ def fit_calibration(run_hour):
     res = {"status": "aguardando_dados", "params": None, "n": 0,
            "brier_before": None, "brier_after": None}
     idx = load_obs_index()
-    if not idx or not CSV_PATH.exists():
+    if not idx:
         return res
-    buf = deque(maxlen=2000)
+    best = {}   # (bairro, hora-alvo) -> amostra de menor antecedencia (1 por alvo)
     start = run_hour - timedelta(days=60)
-    with CSV_PATH.open(newline="", encoding="utf-8") as f:
-        for r in csv.DictReader(f):
-            try:
-                target = datetime.fromisoformat(r["target_time"])
-            except (KeyError, ValueError):
-                continue
-            if not (start <= target <= run_hour):
-                continue
-            o = idx.get((r.get("location_id"), target.isoformat(timespec="minutes")))
-            prob = num(r.get("precipitation_probability"))
-            hum = num(r.get("relative_humidity_2m"))
-            spread = num(r.get("temp_dew_spread_c"))
-            if spread is None and num(r.get("temperature_2m")) is not None and num(r.get("dew_point_2m")) is not None:
-                spread = num(r.get("temperature_2m")) - num(r.get("dew_point_2m"))
-            if not o or o[1] is None or prob is None or hum is None or spread is None:
-                continue
-            buf.append((target, prob / 100.0, hum, spread, o[1]))
-    pairs = sorted(buf)
+    for r in iter_forecast_rows():
+        try:
+            target = datetime.fromisoformat(r["target_time"])
+        except (KeyError, ValueError):
+            continue
+        if not (start <= target <= run_hour):
+            continue
+        key = (r.get("location_id"), target.isoformat(timespec="minutes"))
+        o = idx.get(key)
+        prob = num(r.get("precipitation_probability"))
+        hum = num(r.get("relative_humidity_2m"))
+        spread = num(r.get("temp_dew_spread_c"))
+        if spread is None and num(r.get("temperature_2m")) is not None and num(r.get("dew_point_2m")) is not None:
+            spread = num(r.get("temperature_2m")) - num(r.get("dew_point_2m"))
+        if not o or o[1] is None or prob is None or hum is None or spread is None:
+            continue
+        lead = num(r.get("lead_time_hours"))
+        lead = lead if lead is not None else 1e9
+        if key not in best or lead < best[key][0]:
+            best[key] = (lead, (target, prob / 100.0, hum, spread, o[1]))
+    pairs = sorted(v for _lead, v in best.values())[-2000:]   # ultimos 2000 alvos distintos
     res["n"] = len(pairs)
     ys = [p[4] for p in pairs]
     if len(pairs) < 20 or sum(ys) < 3 or sum(ys) > len(ys) - 3:
@@ -344,11 +389,14 @@ def fog_risk(spread, hum, wind, hour):
     s_hum = min(max((hum - 70) / 30.0, 0.0), 1.0) * 30 if hum is not None else 0.0
     if hum is not None and hum >= 85:
         parts.append(f"umidade {fmt(hum, 0)}%")
-    s_wind = 20.0 if wind is not None and wind <= 3 else 16.0 if wind is not None and wind <= 5 \
-        else 11.0 if wind is not None and wind <= 10 else 4.0 if wind is not None and wind <= 15 else 0.0
-    if wind is not None and wind <= 10:
+    # Vento e horario so contam com saturacao indicada (spread baixo E umidade alta)
+    saturated = spread is not None and spread <= 2.0 and hum is not None and hum >= 90
+    s_wind = (20.0 if wind is not None and wind <= 3 else 16.0 if wind is not None and wind <= 5
+              else 11.0 if wind is not None and wind <= 10 else 4.0 if wind is not None and wind <= 15 else 0.0) \
+        if saturated else 0.0
+    if saturated and wind is not None and wind <= 10:
         parts.append(f"vento fraco {fmt(wind, 0)} km/h")
-    s_period = 15.0 if hour < 6 else 10.0 if hour >= 18 or hour < 8 else 0.0
+    s_period = (15.0 if hour < 6 else 10.0 if hour >= 18 or hour < 8 else 0.0) if saturated else 0.0
     if s_period:
         parts.append("periodo noturno/madrugada")
     score = round(max(0, min(100, s_spread + s_hum + s_wind + s_period)))
@@ -375,6 +423,216 @@ def ensure_forecast_header():
             w.writerow({k: r.get(k, "") for k in FIELDS})
     tmp.replace(CSV_PATH)
     return False
+
+
+def _row_key(r):
+    return (r.get("run_timestamp", ""), r.get("location_id", ""), r.get("target_time", ""))
+
+
+def rotate_forecasts_log(run_hour, keep_days=7):
+    """Rotacao segura: mantem no CSV ativo apenas os ultimos keep_days (por target_time)
+    e arquiva o resto em archive/forecasts_log_YYYY-MM.csv.gz (nada e apagado).
+    Cada .csv.gz e regravado em .tmp (com deduplicacao por run/local/alvo) e trocado
+    atomicamente ANTES de trocar o CSV ativo — se interromper no meio, a proxima
+    execucao reprocessa sem perder nem duplicar linhas."""
+    if not CSV_PATH.exists() or CSV_PATH.stat().st_size == 0:
+        return False
+    cutoff = run_hour - timedelta(days=keep_days)
+    with CSV_PATH.open(newline="", encoding="utf-8") as f:
+        has_expired = False
+        for r in csv.DictReader(f):
+            try:
+                if datetime.fromisoformat(r["target_time"]) < cutoff:
+                    has_expired = True
+                    break
+            except (KeyError, ValueError):
+                continue
+    if not has_expired:
+        return False
+    tmp = CSV_PATH.with_suffix(".tmp")
+    archive_dir = CSV_PATH.parent / "archive"
+    buckets = {}   # ym -> list[dict]
+    with CSV_PATH.open(newline="", encoding="utf-8") as src, \
+            tmp.open("w", newline="", encoding="utf-8") as dst:
+        w = csv.DictWriter(dst, fieldnames=FIELDS)
+        w.writeheader()
+        for r in csv.DictReader(src):
+            clean = {k: r.get(k, "") for k in FIELDS}
+            try:
+                t_dt = datetime.fromisoformat(r["target_time"])
+            except (KeyError, ValueError):
+                w.writerow(clean)    # linha sem data legivel: preserva no ativo
+                continue
+            if t_dt < cutoff:
+                buckets.setdefault(t_dt.strftime("%Y-%m"), []).append(clean)
+            else:
+                w.writerow(clean)
+    if buckets:
+        archive_dir.mkdir(exist_ok=True)
+        for ym, new_rows in buckets.items():
+            gz_path = archive_dir / f"forecasts_log_{ym}.csv.gz"
+            gz_tmp = archive_dir / f"forecasts_log_{ym}.csv.gz.tmp"
+            seen = set()
+            with gzip.open(gz_tmp, "wt", newline="", encoding="utf-8") as gf:
+                gw = csv.DictWriter(gf, fieldnames=FIELDS)
+                gw.writeheader()
+                if gz_path.exists() and gz_path.stat().st_size > 0:
+                    with gzip.open(gz_path, "rt", newline="", encoding="utf-8") as old_f:
+                        for old_r in csv.DictReader(old_f):
+                            k = _row_key(old_r)
+                            if k not in seen:
+                                seen.add(k)
+                                gw.writerow({fld: old_r.get(fld, "") for fld in FIELDS})
+                for nr in new_rows:
+                    k = _row_key(nr)
+                    if k not in seen:
+                        seen.add(k)
+                        gw.writerow(nr)
+            gz_tmp.replace(gz_path)
+    tmp.replace(CSV_PATH)
+    return True
+
+
+def record_river_reading(nivel_m, fonte, when=None):
+    """Registra uma leitura manual do Rio Itapetininga em river_log.csv."""
+    when = to_sao_paulo(when) if when is not None else sao_paulo_now()
+    fonte_clean = (fonte or "").strip() or "manual"
+    is_new = not RIVER_LOG_PATH.exists() or RIVER_LOG_PATH.stat().st_size == 0
+    row = {
+        "data_hora": when.isoformat(timespec="minutes"),
+        "nivel_m": f"{float(nivel_m):.2f}",
+        "fonte": fonte_clean,
+    }
+    with RIVER_LOG_PATH.open("a", newline="", encoding="utf-8") as f:
+        w = csv.DictWriter(f, fieldnames=RIVER_FIELDS)
+        if is_new:
+            w.writeheader()
+        w.writerow(row)
+    return row
+
+
+def read_river_summary(now=None):
+    """Resumo do Rio Itapetininga a partir de river_log.csv.
+    Sem leitura ha mais de 6h -> 'nível indisponível' (nunca 'normal').
+    Tendencia so com >= 2 leituras nas ultimas 24h (|delta| < 0,05 m = estavel).
+    Nao define cota de inundacao nem preve hora de cheia."""
+    now = to_sao_paulo(now) if now is not None else sao_paulo_now()
+    readings = []
+    if RIVER_LOG_PATH.exists():
+        with RIVER_LOG_PATH.open(newline="", encoding="utf-8") as f:
+            for r in csv.DictReader(f):
+                try:
+                    dt = datetime.fromisoformat(r["data_hora"])
+                    lvl = float(r["nivel_m"])
+                except (KeyError, ValueError, TypeError):
+                    continue
+                readings.append((dt, lvl, (r.get("fonte") or "").strip()))
+    readings.sort(key=lambda x: x[0])
+    if not readings:
+        return {"status": "nível indisponível", "available": False, "stale": True,
+                "nivel_m": None, "data_hora": None, "fonte": None,
+                "tendencia": "indisponível", "delta_m": None}
+    last_dt, last_lvl, last_src = readings[-1]
+    stale = (now - last_dt) > timedelta(hours=6)
+    win24 = [x for x in readings if now - timedelta(hours=24) <= x[0] <= now]
+    if len(win24) >= 2:
+        delta = round(win24[-1][1] - win24[-2][1], 3)
+        tend = "estável" if abs(delta) < 0.05 else ("subindo" if delta > 0 else "baixando")
+    else:
+        delta = None
+        tend = "indisponível"
+    return {
+        "status": "nível indisponível" if stale else "disponível",
+        "available": not stale,
+        "stale": stale,
+        "nivel_m": None if stale else round(last_lvl, 2),
+        "ultimo_nivel_registrado_m": round(last_lvl, 2),
+        "data_hora": last_dt.isoformat(timespec="minutes"),
+        "fonte": last_src or None,
+        "tendencia": tend,
+        "delta_m": delta,
+    }
+
+
+def fetch_upstream_rain(lat, lon, now=None):
+    """Chuva acumulada em Pilar do Sul (24h, 72h, 7d) via Open-Meteo (past_days=7).
+    Sempre marcada como estimativa de modelo."""
+    now = to_sao_paulo(now) if now is not None else sao_paulo_now()
+    url = (f"{API}?latitude={lat}&longitude={lon}&hourly=precipitation"
+           "&timezone=America%2FSao_Paulo&past_days=7&forecast_days=1")
+    req = urllib.request.Request(url, headers={"User-Agent": "itape-miniprev/1.0"})
+    with urllib.request.urlopen(req, timeout=40) as resp:
+        h = json.load(resp)["hourly"]
+    times = h.get("time") or []
+    precs = h.get("precipitation") or []
+    s24 = s72 = s7d = 0.0
+    n24 = n72 = n7d = 0
+    for t_iso, p in zip(times, precs):
+        if p is None:
+            continue
+        try:
+            t_dt = datetime.fromisoformat(t_iso)
+        except ValueError:
+            continue
+        age_h = (now - t_dt).total_seconds() / 3600.0
+        if age_h < 0:
+            continue
+        if age_h <= 24:
+            s24 += float(p)
+            n24 += 1
+        if age_h <= 72:
+            s72 += float(p)
+            n72 += 1
+        if age_h <= 168:
+            s7d += float(p)
+            n7d += 1
+    return {
+        "local": "Pilar do Sul (ponto de referência)",
+        "available": n7d > 0,
+        "is_model_estimate": True,
+        "source": "Open-Meteo (estimativa de modelo — ponto de referência Pilar do Sul, não bacia inteira)",
+        "24h_mm": round(s24, 1) if n24 else None,
+        "72h_mm": round(s72, 1) if n72 else None,
+        "7d_mm": round(s7d, 1) if n7d else None,
+    }
+
+
+def upstream_rain_summary(now=None):
+    """Retorna chuva rio acima ou 'indisponível' se coordenadas pendentes."""
+    if not PILAR_DO_SUL_COORDS:
+        return {
+            "local": "Pilar do Sul",
+            "available": False,
+            "is_model_estimate": True,
+            "source": "estimativa de modelo (coordenadas de Pilar do Sul pendentes de confirmacao)",
+            "24h_mm": None,
+            "72h_mm": None,
+            "7d_mm": None,
+        }
+    try:
+        return fetch_upstream_rain(PILAR_DO_SUL_COORDS[0], PILAR_DO_SUL_COORDS[1], now=now)
+    except Exception as exc:
+        return {
+            "local": "Pilar do Sul",
+            "available": False,
+            "is_model_estimate": True,
+            "source": f"estimativa de modelo (indisponível: {exc})",
+            "24h_mm": None,
+            "72h_mm": None,
+            "7d_mm": None,
+        }
+
+
+def existing_run_keys(run_hour):
+    """Chaves (bairro, alvo) ja gravadas nesta hora de corrida (anti-duplicacao)."""
+    keys = set()
+    stamp = run_hour.isoformat(timespec="minutes")
+    if CSV_PATH.exists():
+        with CSV_PATH.open(newline="", encoding="utf-8") as f:
+            for r in csv.DictReader(f):
+                if r.get("run_timestamp") == stamp:
+                    keys.add((r.get("location_id"), r.get("target_time")))
+    return keys
 
 
 def ml_features(v, target, loc_id, tend, spread):
@@ -444,7 +702,7 @@ def fmt(v, nd=1):
 
 
 def process(loc_id, cfg, run_hour, writer, bias_combo=None, model=None,
-            weights=None, calib=None, soil_rain_hours=0):
+            weights=None, calib=None, soil_rain_hours=0, existing_keys=None):
     """Busca o ensemble, deriva, grava em streaming e devolve o resumo (24h)."""
     weights = weights or [1.0 / len(MODELS)] * len(MODELS)
     series = fetch_ensemble(cfg["lat"], cfg["lon"], weights)
@@ -463,6 +721,7 @@ def process(loc_id, cfg, run_hour, writer, bias_combo=None, model=None,
             "risk": -1, "risk_t": "", "label": "Baixo", "code": None, "code_t": ""}
     bias_combo = bias_combo or {}
     model = model or {}
+    existing_keys = existing_keys if existing_keys is not None else set()
     end = run_hour + timedelta(hours=HORIZON_HOURS)
 
     for t_iso, v, model_temps, t_spread in series:
@@ -525,7 +784,12 @@ def process(loc_id, cfg, run_hour, writer, bias_combo=None, model=None,
                                     v["wind_speed_10m"], target.hour)
         conf = "Alta" if t_spread <= 0.8 else "Média" if t_spread <= 1.8 else "Baixa"
 
-        writer.writerow({
+        row_key = (loc_id, t_iso)
+        if row_key in existing_keys:
+            pass    # mesma hora ja gravada — nao duplica linha
+        else:
+            existing_keys.add(row_key)
+            writer.writerow({
             "run_timestamp": run_hour.isoformat(timespec="minutes"),
             "location_id": loc_id,
             "target_time": t_iso,
@@ -587,7 +851,8 @@ def process(loc_id, cfg, run_hour, writer, bias_combo=None, model=None,
     return summ
 
 
-def save_snapshot(summaries, run_hour, weights, maes, calib, model_counts=None):
+def save_snapshot(summaries, run_hour, weights, maes, calib, model_counts=None,
+                  degraded=False, failed_locations=None, river=None):
     """Resumo leve (< 10 KB) da corrida para HUD/bot consumir."""
     def r3(v):
         return None if v is None else round(float(v), 3)
@@ -629,6 +894,8 @@ def save_snapshot(summaries, run_hour, weights, maes, calib, model_counts=None):
     level = "N3" if any(s["lvl_temp"] == "N3" for s in summaries.values()) else \
         "N2" if any(s["adj_used"] for s in summaries.values()) else "N1"
     snap = {"api_version": "1.0.0", "generated_at": run_hour.isoformat(timespec="minutes"), "level": level,
+            "disclaimer": DISCLAIMER,
+            "degraded": bool(degraded), "failed_locations": list(failed_locations or []),
             "models": list(MODELS),
             "weights": {m: round(weights[i], 3) for i, m in enumerate(MODELS)},
             "model_mae_14d_temp": maes,
@@ -637,23 +904,25 @@ def save_snapshot(summaries, run_hour, weights, maes, calib, model_counts=None):
                             for i, m in enumerate(MODELS)},
             "calibration": {"status": calib.get("status"), "n_pairs": calib.get("n"),
                             "brier_before": calib.get("brier_before"), "brier_after": calib.get("brier_after")},
+            "river": river,
             "locations": locs}
     tmp = SNAPSHOT_PATH.with_suffix(".tmp")
     with tmp.open("w", encoding="utf-8") as f:
         json.dump(snap, f, ensure_ascii=False, separators=(",", ":"))   # compacto (< 10 KB)
     tmp.replace(SNAPSHOT_PATH)
-    docs_dir = Path(__file__).parent / "docs"   # pasta publicavel (GitHub Pages)
+    docs_dir = SNAPSHOT_PATH.parent / "docs"   # pasta publicavel (GitHub Pages)
     docs_dir.mkdir(exist_ok=True)
     (docs_dir / "last_snapshot.json").write_bytes(SNAPSHOT_PATH.read_bytes())
-    save_public_api(snap, locs)
+    save_public_api(snap, locs, degraded=degraded, failed_locations=failed_locations,
+                    base_dir=SNAPSHOT_PATH.parent)
     return conf_of
 
 
-def save_public_api(snap, locs):
+def save_public_api(snap, locs, degraded=False, failed_locations=None, base_dir=None):
     """API publica estatica (somente leitura) em api/v1/*.json e docs/api/v1/,
     para publicar junto do index.html (GitHub Pages em /docs). Sobrescreve os
     mesmos arquivos a cada corrida — disco estavel. Nada administrativo aqui."""
-    root = Path(__file__).parent
+    root = Path(base_dir) if base_dir else Path(__file__).parent
     docs_dir = root / "docs"
     docs_dir.mkdir(exist_ok=True)
     index_src = root / "index.html"
@@ -669,21 +938,30 @@ def save_public_api(snap, locs):
     for api_dir in (root / "api" / "v1", docs_dir / "api" / "v1"):
         (api_dir / "forecasts").mkdir(parents=True, exist_ok=True)
         (api_dir / "locations").mkdir(parents=True, exist_ok=True)
-        write(api_dir / "health.json", {"status": "ok", "api_version": "1.0.0",
+        write(api_dir / "health.json", {"status": "degraded" if degraded else "ok",
+                                        "degraded": bool(degraded),
+                                        "failed_locations": list(failed_locations or []),
+                                        "disclaimer": DISCLAIMER,
+                                        "api_version": "1.0.0",
                                         "generated_at": snap["generated_at"]})
         write(api_dir / "forecasts" / "latest.json", snap)
         write(api_dir / "status.json", {
             "api_version": "1.0.0", "generated_at": snap["generated_at"], "level": snap["level"],
+            "disclaimer": DISCLAIMER,
+            "degraded": bool(degraded), "failed_locations": list(failed_locations or []),
             "models": snap["models"], "weights": snap["weights"],
             "model_mae_14d_temp": snap["model_mae_14d_temp"], "model_usage": snap.get("model_usage"),
-            "calibration": snap["calibration"], "locations": list(locs.keys()),
+            "calibration": snap["calibration"], "river": snap.get("river"),
+            "locations": list(locs.keys()),
             "endpoints": ["health.json", "status.json", "forecasts/latest.json",
                           "locations/centro.json", "locations/vila_rio_branco.json", "index.json"]})
         for loc_id, data in locs.items():
             write(api_dir / "locations" / f"{loc_id}.json",
-                  {"api_version": "1.0.0", "generated_at": snap["generated_at"], "location_id": loc_id, **data})
+                  {"api_version": "1.0.0", "generated_at": snap["generated_at"],
+                   "disclaimer": DISCLAIMER, "location_id": loc_id, **data})
         write(api_dir / "index.json", {
             "api_version": "1.0.0", "generated_at": snap["generated_at"],
+            "disclaimer": DISCLAIMER,
             "description": "API publica somente leitura do Itape-MiniPrev (Centro e Vila Rio Branco, Itapetininga/SP).",
             "endpoints": {
                 "/api/v1/health.json": "situacao do servico de dados",
@@ -693,17 +971,30 @@ def save_public_api(snap, locs):
                 "/api/v1/locations/vila_rio_branco.json": "ultima previsao da Vila Rio Branco"}})
 
 
-def main():
+def main(argv=None):
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")  # console Windows (cp1252)
-    now = datetime.now()
-    run_hour = now.replace(minute=0, second=0, microsecond=0)
+    parser = argparse.ArgumentParser(add_help=True)
+    parser.add_argument("--rio", type=float, default=None, help="Registra leitura manual do Rio Itapetininga (m)")
+    parser.add_argument("--fonte", type=str, default="manual", help="Fonte da leitura do rio")
+    args = parser.parse_args(argv if argv is not None else [])
+    if args.rio is not None:
+        row = record_river_reading(args.rio, args.fonte)
+        print(f"Leitura registrada em {RIVER_LOG_PATH.name}: {row['data_hora']} | {row['nivel_m']} m | {row['fonte']}")
+        print(DISCLAIMER)
+        return 0
+    run_hour = sao_paulo_now().replace(minute=0, second=0, microsecond=0)
     new_file = ensure_forecast_header()
+    rotate_forecasts_log(run_hour, keep_days=7)
+    seen_keys = existing_run_keys(run_hour)
     bias_by_loc, bias_meta = load_bias()
     model = load_model()
     weights, maes, model_counts = ensemble_weights(run_hour)
     calib = fit_calibration(run_hour)
     soil = recent_rain_hours(run_hour)
+    river = read_river_summary(run_hour)
+    river["upstream_rain"] = upstream_rain_summary(run_hour)
     summaries = {}
+    failed = []
 
     with CSV_PATH.open("a", newline="", encoding="utf-8") as f:
         writer = csv.DictWriter(f, fieldnames=FIELDS)
@@ -713,14 +1004,25 @@ def main():
             try:
                 summaries[loc_id] = process(loc_id, cfg, run_hour, writer,
                                             bias_by_loc.get(loc_id), model,
-                                            weights, calib, soil.get(loc_id, 0))
+                                            weights, calib, soil.get(loc_id, 0),
+                                            existing_keys=seen_keys)
             except Exception as exc:  # sem rede num ponto nao derruba o outro
+                failed.append(loc_id)
                 print(f"ERRO em {loc_id}: {exc}", file=sys.stderr)
         f.flush()
-    conf_of = save_snapshot(summaries, run_hour, weights, maes, calib, model_counts)
+    if not summaries:
+        print("ERRO: todos os pontos falharam — ultimo snapshot preservado, nada sobrescrito.",
+              file=sys.stderr)
+        return 1
+    degraded = bool(failed)
+    if degraded:
+        print(f"AVISO: modo degradado — falharam: {', '.join(failed)}", file=sys.stderr)
+    conf_of = save_snapshot(summaries, run_hour, weights, maes, calib, model_counts,
+                            degraded=degraded, failed_locations=failed, river=river)
 
     # Painel comparativo (proximas 24h): modelo cru x ajustado local
     print(f"Itape-MiniPrev  {run_hour:%d/%m %H:%M}  (America/Sao_Paulo)  ->  {CSV_PATH.name}")
+    print(f"AVISO: {DISCLAIMER}")
     print(f"{'Ponto':<16}{'Ens.temp':>12}{'Conf.':>8}{'Raj.max':>14}{'Chuva crua':>12} | {'Ajust.temp':>12}{'Chuva cal.':>12} | Maior risco")
     for s in summaries.values():
         code = WMO.get(s["code"], "?") if s["code"] is not None else "-"
@@ -764,13 +1066,21 @@ def main():
         print(f"Nivel 2 ativo (bias_stats.json {bias_meta.get('generated_at', '?')}) — "
               + " | ".join(lvl_line(s) for s in summaries.values())
               + " | CSV segue gravando o cru.")
+    up = river.get("upstream_rain") or {}
+    up_s = (f"24h {up['24h_mm']} mm / 72h {up['72h_mm']} mm / 7d {up['7d_mm']} mm"
+            if up.get("available") else "indisponível")
+    lvl_s = f"{river['nivel_m']:.2f} m" if river.get("available") and river.get("nivel_m") is not None else "nível indisponível"
+    print(f"Rio Itapetininga: {lvl_s} ({river.get('data_hora') or 'sem leitura'}) | "
+          f"tendência: {river.get('tendencia', 'indisponível')} | "
+          f"chuva Pilar do Sul ({up.get('source', 'estimativa de modelo')}): {up_s}")
     if len(summaries) == 2:
         a, b = summaries.values()
         if None not in (a["tmax"], b["tmax"], a["gust"], b["gust"]):
             print(f"Dif. Centro x Vila Rio Branco: Tmax {a['tmax'] - b['tmax']:+.1f}°C | "
                   f"rajada {a['gust'] - b['gust']:+.0f} km/h | "
                   f"risco {a['risk'] - b['risk']:+d} pts")
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main(sys.argv[1:]))

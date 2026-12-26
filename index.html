@@ -156,9 +156,18 @@
     Tente atualizar a página em alguns instantes.
   </div>
 
+  <div class="alert" role="note" style="margin-bottom:14px">
+    <b>Experimental, não é alerta oficial. Defesa Civil 199, Bombeiros 193.</b>
+  </div>
+
   <!-- ===== PREVISÃO ===== -->
   <section id="viewSite">
     <div class="cards" id="locCards"></div>
+
+    <div class="card" id="riverCard" style="margin-bottom:16px">
+      <h2>Rio Itapetininga</h2>
+      <p id="riverBody" class="muted" style="margin-top:6px">Nível: nível indisponível · Tendência: indisponível · Chuva rio acima (Pilar do Sul, estimativa de modelo): indisponível.</p>
+    </div>
 
     <div class="card" style="margin-bottom:16px">
       <h2>Mapa de risco — Centro e Vila Rio Branco</h2>
@@ -454,6 +463,23 @@ function drawChart() {
     ctx.stroke();
   }
 }
+function renderRiver() {
+  const el = $("riverBody");
+  if (!el) return;
+  const r = (STATUS && STATUS.river) || null;
+  if (!r) {
+    el.textContent = "Nível: nível indisponível · Tendência: indisponível · Chuva rio acima (Pilar do Sul, estimativa de modelo): indisponível.";
+    return;
+  }
+  const lvl = r.available && r.nivel_m != null ? Number(r.nivel_m).toFixed(2) + " m" : "nível indisponível";
+  const when = r.data_hora ? r.data_hora.replace("T", " às ") : "sem leitura";
+  const tend = r.tendencia || "indisponível";
+  const up = r.upstream_rain || {};
+  const rain = up.available
+    ? `24h ${f1(up["24h_mm"])} mm · 72h ${f1(up["72h_mm"])} mm · 7d ${f1(up["7d_mm"])} mm`
+    : "indisponível";
+  el.textContent = `Último nível: ${lvl} (${when}) · Tendência: ${tend} · Chuva rio acima (Pilar do Sul, estimativa de modelo): ${rain}.`;
+}
 function renderStatus() {
   const st = STATUS || {};
   const lvl = st.level || "N1";
@@ -464,6 +490,7 @@ function renderStatus() {
   else if (lvl === "N2") { setLvl("lvlS1", "Base · sempre disponível", "info"); setLvl("lvlS2", "Ativo agora", "ok"); setLvl("lvlS3", "Aguardando 30+ pares e aprovação no teste", "warn"); }
   else { setLvl("lvlS1", "Ativo agora", "ok"); setLvl("lvlS2", "Aguardando observações reais", "warn"); setLvl("lvlS3", "Aguardando 30+ pares e aprovação no teste", "warn"); }
   $("nowTxt").textContent = st.generated_at ? "Atualizado em " + st.generated_at.replace("T", " às ") : "";
+  renderRiver();
 }
 
 async function loadFromSnapshot() {
@@ -471,7 +498,7 @@ async function loadFromSnapshot() {
   const resp = await fetch("last_snapshot.json");
   if (!resp.ok) throw new Error("snapshot nao encontrado");
   const snap = await resp.json();
-  STATUS = { level: snap.level || "N1", generated_at: snap.generated_at };
+  STATUS = { level: snap.level || "N1", generated_at: snap.generated_at, river: snap.river || null };
   LATEST = {};
   for (const [loc, L] of Object.entries(snap.locations || {})) {
     const h = L.hourly || {};

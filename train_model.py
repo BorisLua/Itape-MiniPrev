@@ -13,6 +13,7 @@ o modelo anterior fica intacto e o motivo e impresso.
 Uso:  python train_model.py
 """
 import csv
+import gzip
 import json
 import math
 import sys
@@ -84,6 +85,23 @@ def raw_features(r, target):
     return vals, prob
 
 
+def iter_forecast_rows():
+    """Streaming: arquivos mensais .csv.gz + forecasts_log.csv ativo."""
+    archive_dir = FC_PATH.parent / "archive"
+    if archive_dir.exists():
+        for gz_path in sorted(archive_dir.glob("forecasts_log_*.csv.gz")):
+            try:
+                with gzip.open(gz_path, "rt", newline="", encoding="utf-8") as f:
+                    for r in csv.DictReader(f):
+                        yield r
+            except (OSError, EOFError):
+                continue
+    if FC_PATH.exists():
+        with FC_PATH.open(newline="", encoding="utf-8") as f:
+            for r in csv.DictReader(f):
+                yield r
+
+
 def load_pairs():
     """Streaming: obs indexadas por (bairro, hora); previsoes viram pares.
 
@@ -100,28 +118,29 @@ def load_pairs():
                 obs[(r["location_id"], t.isoformat(timespec="minutes"))] = (
                     num(r.get("temp_c")), num(r.get("choveu")))
     buf = deque(maxlen=MAX_BUFFER)
-    if not FC_PATH.exists() or not obs:
+    archive_dir = FC_PATH.parent / "archive"
+    has_gz = archive_dir.exists() and any(archive_dir.glob("forecasts_log_*.csv.gz"))
+    if (not FC_PATH.exists() and not has_gz) or not obs:
         return buf
-    with FC_PATH.open(newline="", encoding="utf-8") as f:
-        for r in csv.DictReader(f):
-            loc = r.get("location_id")
-            if loc not in LOCATIONS:
-                continue
-            try:
-                target = datetime.fromisoformat(r["target_time"])
-            except (KeyError, ValueError):
-                continue
-            o = obs.get((loc, target.isoformat(timespec="minutes")))
-            if o is None or (o[0] is None and o[1] is None):
-                continue
-            feats, prob = raw_features(r, target)
-            if feats is None:
-                continue
-            lead = num(r.get("lead_time_hours"))
-            lead_h = int(lead) if lead is not None else 0
-            buf.append({"target": target, "loc": loc, "lead": lead_h, "feats": feats,
-                        "temp_fc": feats[0], "prob_fc": prob,
-                        "temp_obs": o[0], "choveu": o[1]})
+    for r in iter_forecast_rows():
+        loc = r.get("location_id")
+        if loc not in LOCATIONS:
+            continue
+        try:
+            target = datetime.fromisoformat(r["target_time"])
+        except (KeyError, ValueError):
+            continue
+        o = obs.get((loc, target.isoformat(timespec="minutes")))
+        if o is None or (o[0] is None and o[1] is None):
+            continue
+        feats, prob = raw_features(r, target)
+        if feats is None:
+            continue
+        lead = num(r.get("lead_time_hours"))
+        lead_h = int(lead) if lead is not None else 0
+        buf.append({"target": target, "loc": loc, "lead": lead_h, "feats": feats,
+                    "temp_fc": feats[0], "prob_fc": prob,
+                    "temp_obs": o[0], "choveu": o[1]})
     return buf
 
 

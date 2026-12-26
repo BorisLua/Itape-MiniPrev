@@ -1,8 +1,10 @@
-name: Coleta de previsao (07h e 19h - America/Sao_Paulo)
+name: Coleta de previsao (01h, 07h, 13h e 19h - America/Sao_Paulo)
 
 on:
   schedule:
+    - cron: "0 4 * * *"    # 01:00 em Sao Paulo (UTC-3)
     - cron: "0 10 * * *"   # 07:00 em Sao Paulo (UTC-3)
+    - cron: "0 16 * * *"   # 13:00 em Sao Paulo (UTC-3)
     - cron: "0 22 * * *"   # 19:00 em Sao Paulo (UTC-3)
   workflow_dispatch:       # botao manual na aba Actions
 

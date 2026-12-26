@@ -11,6 +11,7 @@ usa o vies geral do bairro (>= 10); sem isso, bias_efetivo = None (cru + aviso).
 Uso:  python bias_corrector.py
 """
 import csv
+import gzip
 import json
 import sys
 from datetime import datetime
@@ -57,6 +58,23 @@ def bias_of(acc_var):
     return round(s / n, 3) if n else None
 
 
+def iter_forecast_rows():
+    """Streaming: arquivos mensais .csv.gz + forecasts_log.csv ativo."""
+    archive_dir = FC_PATH.parent / "archive"
+    if archive_dir.exists():
+        for gz_path in sorted(archive_dir.glob("forecasts_log_*.csv.gz")):
+            try:
+                with gzip.open(gz_path, "rt", newline="", encoding="utf-8") as f:
+                    for r in csv.DictReader(f):
+                        yield r
+            except (OSError, EOFError):
+                continue
+    if FC_PATH.exists():
+        with FC_PATH.open(newline="", encoding="utf-8") as f:
+            for r in csv.DictReader(f):
+                yield r
+
+
 def main():
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
@@ -78,28 +96,29 @@ def main():
     geral = {loc: new_acc() for loc in LOCATIONS}
     combo = {(loc, p, b): new_acc() for loc in LOCATIONS for p in PERIODS for b in BANDS}
     pairs = 0
-    if FC_PATH.exists():
-        with FC_PATH.open(newline="", encoding="utf-8") as f:
-            for r in csv.DictReader(f):
-                try:
-                    target = datetime.fromisoformat(r["target_time"])
-                except (KeyError, ValueError):
-                    continue
-                key = (r.get("location_id"), target.isoformat(timespec="minutes"))
-                if key not in obs or key[0] not in geral:
-                    continue
-                o_temp, o_choveu, o_raj = obs[key]
-                lead = num(r.get("lead_time_hours"))
-                ck = (key[0], period_of(target.hour), band_of(int(lead) if lead is not None else 0))
-                pairs += 1
-                for acc in (geral[key[0]], combo[ck]):
-                    add(acc, "temp_c", (num(r.get("temperature_2m")) - o_temp)
-                        if o_temp is not None and num(r.get("temperature_2m")) is not None else None)
-                    add(acc, "gust_kmh", (num(r.get("wind_gusts_10m")) - o_raj)
-                        if o_raj is not None and num(r.get("wind_gusts_10m")) is not None else None)
-                    prob = num(r.get("precipitation_probability"))
-                    add(acc, "rain_prob", (prob / 100.0 - o_choveu)
-                        if o_choveu is not None and prob is not None else None)
+    archive_dir = FC_PATH.parent / "archive"
+    has_gz = archive_dir.exists() and any(archive_dir.glob("forecasts_log_*.csv.gz"))
+    if FC_PATH.exists() or has_gz:
+        for r in iter_forecast_rows():
+            try:
+                target = datetime.fromisoformat(r["target_time"])
+            except (KeyError, ValueError):
+                continue
+            key = (r.get("location_id"), target.isoformat(timespec="minutes"))
+            if key not in obs or key[0] not in geral:
+                continue
+            o_temp, o_choveu, o_raj = obs[key]
+            lead = num(r.get("lead_time_hours"))
+            ck = (key[0], period_of(target.hour), band_of(int(lead) if lead is not None else 0))
+            pairs += 1
+            for acc in (geral[key[0]], combo[ck]):
+                add(acc, "temp_c", (num(r.get("temperature_2m")) - o_temp)
+                    if o_temp is not None and num(r.get("temperature_2m")) is not None else None)
+                add(acc, "gust_kmh", (num(r.get("wind_gusts_10m")) - o_raj)
+                    if o_raj is not None and num(r.get("wind_gusts_10m")) is not None else None)
+                prob = num(r.get("precipitation_probability"))
+                add(acc, "rain_prob", (prob / 100.0 - o_choveu)
+                    if o_choveu is not None and prob is not None else None)
     else:
         print(f"AVISO: {FC_PATH.name} nao encontrado.")
 

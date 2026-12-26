@@ -1,0 +1,18 @@
+[
+  {
+    "id": "centro",
+    "nome": "Centro",
+    "lat": -23.5894930,
+    "lon": -48.0474542,
+    "tipo": "urbano",
+    "area_alagada": null
+  },
+  {
+    "id": "vila_rio_branco",
+    "nome": "Vila Rio Branco",
+    "lat": -23.5893277,
+    "lon": -48.0682254,
+    "tipo": "urbano",
+    "area_alagada": null
+  }
+]
