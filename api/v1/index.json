@@ -1,6 +1,6 @@
 {
  "api_version": "1.0.0",
- "generated_at": "2026-12-26T01:00",
+ "generated_at": "2026-12-26T05:00",
  "description": "API publica somente leitura do Itape-MiniPrev (Centro e Vila Rio Branco, Itapetininga/SP).",
  "endpoints": {
   "/api/v1/health.json": "situacao do servico de dados",
