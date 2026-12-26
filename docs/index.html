@@ -1,479 +1,830 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="pt-BR" data-theme="dark">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Itape-MiniPrev — Itapetininga/SP</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Itape-MiniPrev — Painel Meteorológico Local</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <style>
-  /* ===== Material Design 3 (tokens tonais, dark padrao) ===== */
-  :root{
-    --md-primary:#a8c7fa; --md-on-primary:#0a305f; --md-primary-container:#004b86; --md-on-primary-container:#d6e3ff;
-    --md-tertiary:#ffb59b; --md-on-tertiary-container:#ffdccb;
-    --md-surface:#101418; --md-surface-container-low:#171c20; --md-surface-container:#1d2126; --md-surface-container-high:#272b31;
-    --md-on-surface:#e1e6ee; --md-on-surface-variant:#a7adb8; --md-outline:#8a9199; --md-outline-variant:#41474f;
-    --md-error:#ffb4ab; --md-error-container:#601410; --md-on-error-container:#ffd8d1;
-    --bg:var(--md-surface); --surface:var(--md-surface-container-low); --ink:var(--md-on-surface);
-    --muted:var(--md-on-surface-variant); --faint:#6f767f; --line:var(--md-outline-variant);
-    --accent:var(--md-primary); --accent-ink:var(--md-primary); --accent-bg:var(--md-primary-container);
-    --on-accent-container:var(--md-on-primary-container);
-    --ok:#7dd79e; --ok-bg:#17301f; --warn:#ffd27d; --warn-bg:#372a0e;
-    --danger:var(--md-error); --danger-bg:var(--md-error-container);
-    --radius:16px; --hover:var(--md-surface-container); --soft:var(--md-outline-variant);
-    --shadow:0 1px 2px rgba(0,0,0,.35), 0 2px 6px rgba(0,0,0,.25);
+  :root {
+    --bg: #070b12;
+    --bg2: #0c131f;
+    --card: #0f1726;
+    --card2: #131e31;
+    --line: #1e2d45;
+    --line2: #283b59;
+    --text: #e6edf7;
+    --muted: #8ea1bc;
+    --accent: #38bdf8;
+    --accent2: #f59e0b;
+    --ok: #22c55e;
+    --ok-bg: rgba(34,197,94,.12);
+    --warn: #f59e0b;
+    --warn-bg: rgba(245,158,11,.13);
+    --bad: #ef4444;
+    --bad-bg: rgba(239,68,68,.14);
+    --info: #38bdf8;
+    --info-bg: rgba(56,189,248,.12);
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --sans: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   }
-  [data-theme="light"]{
-    --md-primary:#0b57d0; --md-on-primary:#ffffff; --md-primary-container:#d3e3fd; --md-on-primary-container:#041e49;
-    --md-tertiary:#8f4c00; --md-on-tertiary-container:#ffdccb;
-    --md-surface:#f8f9fb; --md-surface-container-low:#ffffff; --md-surface-container:#eef1f4; --md-surface-container-high:#e3e8ee;
-    --md-on-surface:#171c20; --md-on-surface-variant:#42474f; --md-outline:#74777f; --md-outline-variant:#c2c7cf;
-    --md-error:#b3261e; --md-error-container:#f9dedc; --md-on-error-container:#410e0b;
-    --bg:var(--md-surface); --surface:var(--md-surface-container-low); --ink:var(--md-on-surface);
-    --muted:var(--md-on-surface-variant); --faint:#8a9199; --line:var(--md-outline-variant);
-    --accent:var(--md-primary); --accent-ink:var(--md-primary); --accent-bg:var(--md-primary-container);
-    --on-accent-container:var(--md-on-primary-container);
-    --ok:#146c2e; --ok-bg:#dcf5e3; --warn:#7a5200; --warn-bg:#ffedb8;
-    --danger:var(--md-error); --danger-bg:var(--md-error-container);
-    --hover:var(--md-surface-container); --soft:var(--md-outline-variant);
-    --shadow:0 1px 2px rgba(16,24,40,.08), 0 2px 6px rgba(16,24,40,.06);
+  :root[data-theme="light"] {
+    --bg: #f1f5f9;
+    --bg2: #e2e8f0;
+    --card: #ffffff;
+    --card2: #f8fafc;
+    --line: #cbd5e1;
+    --line2: #94a3b8;
+    --text: #0f172a;
+    --muted: #475569;
+    --accent: #0284c7;
+    --accent2: #b45309;
+    --ok: #15803d;
+    --ok-bg: #dcfce7;
+    --warn: #b45309;
+    --warn-bg: #fef3c7;
+    --bad: #b91c1c;
+    --bad-bg: #fee2e2;
+    --info: #0369a1;
+    --info-bg: #e0f2fe;
   }
-  [data-theme="dark"] .risk-Baixo{background:#2a2f36;color:#c3c7cf}
-  [data-theme="dark"] .risk-Atenção{background:#4a3808;color:#ffd27d}
-  [data-theme="dark"] .risk-Alto{background:#4a2a08;color:#ffb86b}
-  [data-theme="dark"] .risk-Crítico{background:var(--md-error-container);color:var(--md-on-error-container)}
-  [data-theme="dark"] .leaflet-popup-content-wrapper{background:var(--md-surface-container-high);color:var(--md-on-surface)}
-  [data-theme="dark"] .leaflet-popup-tip{background:var(--md-surface-container-high)}
-  [data-theme="dark"] .leaflet-control-attribution{background:rgba(16,20,24,.8)!important;color:var(--md-on-surface-variant)}
-  [data-theme="dark"] .leaflet-control-attribution a{color:var(--md-primary)}
-  [data-theme="dark"] .leaflet-tile-pane{filter:invert(90%) hue-rotate(180deg) saturate(.72) brightness(.9) contrast(.92)}
-  [data-theme="light"] .leaflet-tile-pane{filter:none}
-  .leaflet-popup-content-wrapper{border-radius:16px}
-  *{box-sizing:border-box;margin:0}
-  body{font-family:Roboto,-apple-system,BlinkMacSystemFont,"Segoe UI","Helvetica Neue",Arial,sans-serif;
-       background:var(--bg);color:var(--ink);font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased}
-  a{color:var(--accent)} button{font:inherit}
-  .topbar{background:var(--md-surface-container-low)}
-  .topbar-in{max-width:1160px;margin:auto;padding:18px 24px 14px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
-  .brand{display:flex;align-items:center;gap:12px}
-  .brand-mark{width:42px;height:42px;border-radius:50%;background:var(--md-primary-container);display:grid;place-items:center;color:var(--on-accent-container);flex:none}
-  .brand h1{font-size:1.3rem;font-weight:500;letter-spacing:0}
-  .brand p{font-size:.84rem;color:var(--muted)}
-  .top-right{margin-left:auto;display:flex;align-items:center;gap:10px;font-size:.82rem;color:var(--muted)}
-  .dot{width:8px;height:8px;border-radius:50%;background:var(--ok);display:inline-block}
-  .dot.off{background:var(--danger)}
-  .tabsbar{background:var(--md-surface-container-low);border-bottom:1px solid var(--line)}
-  .tabs{max-width:1160px;margin:auto;padding:0 24px;display:flex;gap:6px}
-  .tabs button{position:relative;background:none;border:0;padding:14px 18px;font-weight:500;letter-spacing:.01em;color:var(--muted);cursor:pointer;font-size:.92rem}
-  .tabs button:hover{color:var(--ink)}
-  .tabs button.on{color:var(--accent)}
-  .tabs button.on::after{content:"";position:absolute;left:12px;right:12px;bottom:0;height:3px;border-radius:3px 3px 0 0;background:var(--accent)}
-  .theme-btn{background:transparent;border:1px solid var(--md-outline);color:var(--accent);border-radius:20px;padding:0 16px;height:36px;font-size:.82rem;font-weight:600;letter-spacing:.02em;cursor:pointer}
-  .theme-btn:hover{background:color-mix(in srgb, var(--accent) 10%, transparent)}
-  main{max-width:1160px;margin:auto;padding:24px 24px 48px}
-  h2{font-size:1.05rem;font-weight:500;letter-spacing:.01em}
-  .muted{color:var(--muted);font-size:.87rem}
-  .card{background:var(--md-surface-container-low);border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow);padding:22px}
-  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:16px;margin-bottom:16px}
-  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
-  @media(max-width:860px){.grid2{grid-template-columns:1fr}}
-  .badge{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:999px;font-size:.78rem;font-weight:600;letter-spacing:.02em;border:1px solid var(--line);background:var(--md-surface-container-high);color:var(--muted)}
-  .badge.ok{background:var(--ok-bg);border-color:transparent;color:var(--ok)}
-  .badge.warn{background:var(--warn-bg);border-color:transparent;color:var(--warn)}
-  .badge.info{background:var(--md-primary-container);border-color:transparent;color:var(--on-accent-container)}
-  .loc-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
-  .loc-name{font-size:1.1rem;font-weight:500}
-  .big-temp{font-size:2.9rem;font-weight:400;letter-spacing:-.02em;line-height:1.12;margin:8px 0 2px}
-  .big-temp span{font-size:1.3rem;color:var(--muted)}
-  .metrics{margin-top:14px;border-top:1px solid var(--line)}
-  .mrow{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid var(--soft);font-size:.9rem}
-  .mrow:last-child{border-bottom:0}
-  .mrow span:first-child{color:var(--muted);display:inline-flex;align-items:center}
-  .mrow b{font-weight:600;text-align:right}
-  .micon{display:inline-flex;margin-right:9px;color:var(--accent)}
-  .micon svg{width:18px;height:18px}
-  .risk{display:inline-block;padding:3px 11px;border-radius:999px;font-size:.8rem;font-weight:600;letter-spacing:.02em}
-  .risk-Baixo{background:var(--md-surface-container-high);color:var(--muted)}
-  .risk-Atenção{background:var(--warn-bg);color:var(--warn)}
-  .risk-Alto{background:#fdebd3;color:#8a4a00}
-  .risk-Crítico{background:var(--md-error-container);color:var(--md-on-error-container)}
-  table{width:100%;border-collapse:collapse;font-size:.9rem}
-  th{text-align:left;font-size:.72rem;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);padding:10px 8px;border-bottom:1px solid var(--line)}
-  td{padding:9px 8px;border-bottom:1px solid var(--soft)}
-  tbody tr:hover{background:var(--hover)}
-  .scroll{max-height:360px;overflow:auto}
-  .btn{display:inline-flex;align-items:center;gap:7px;background:transparent;color:var(--accent);border:1px solid var(--md-outline);
-       padding:0 18px;height:40px;border-radius:20px;cursor:pointer;font-weight:600;font-size:.9rem;letter-spacing:.02em;text-decoration:none}
-  .btn:hover{background:color-mix(in srgb, var(--accent) 10%, transparent)}
-  .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--md-on-primary)}
-  [data-theme="light"] .btn.primary{color:#fff}
-  .btn.primary:hover{filter:brightness(1.08)}
-  .btn.danger{color:var(--danger);border-color:var(--danger-bg);height:32px;padding:0 12px;font-size:.82rem}
-  .btn:disabled{opacity:.55;cursor:wait}
-  label{display:block;font-size:.82rem;font-weight:600;color:var(--muted);margin-bottom:4px}
-  input,select{width:100%;padding:11px 12px;border:1px solid var(--md-outline);border-radius:4px;background:transparent;color:var(--ink);font:inherit;font-size:.92rem;margin-bottom:12px}
-  input:focus,select:focus{outline:2px solid var(--accent);outline-offset:-1px;border-color:var(--accent)}
-  pre{background:var(--md-surface-container-high);color:var(--md-on-surface);border-radius:12px;padding:14px;font-size:.8rem;line-height:1.55;white-space:pre-wrap;max-height:300px;overflow:auto;font-family:ui-monospace,Consolas,monospace}
-  .stat-label{font-size:.78rem;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.06em}
-  .stat-value{font-size:1.6rem;font-weight:500;margin:2px 0}
-  .launch{border-left:3px solid var(--accent)}
-  .alert{background:var(--warn-bg);color:var(--warn);border-radius:12px;padding:14px 16px;margin-bottom:16px;font-size:.9rem}
-  .hidden{display:none}
-  canvas{width:100%;height:250px;display:block}
-  footer{max-width:1160px;margin:auto;padding:0 24px 28px;color:var(--faint);font-size:.8rem;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
-  .form2{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
-  @media(max-width:560px){.form2{grid-template-columns:1fr}}
-  #riskMap{height:380px;border-radius:16px;border:1px solid var(--line);z-index:0;overflow:hidden}
-  .legend{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:12px;font-size:.85rem;color:var(--muted)}
-  .legend .sw{display:inline-block;width:14px;height:14px;border-radius:4px;margin-right:6px;vertical-align:-2px;border:1px solid rgba(0,0,0,.18)}
-  .levels{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:16px;margin-top:16px}
-  .lvl-num{font-size:.75rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
-  .lvl-card h2{margin:4px 0 6px}
-  .lvl-card ul{margin:10px 0 0 18px;color:var(--muted);font-size:.88rem}
-  .lvl-status{margin-top:12px}
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: var(--bg); color: var(--text); font-family: var(--sans); font-size: 14px; line-height: 1.45; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  .hidden { display: none !important; }
+  .mono { font-family: var(--mono); }
+  .muted { color: var(--muted); }
+
+  /* Disclaimer strip */
+  .disclaimer {
+    background: var(--warn-bg);
+    border-bottom: 1px solid rgba(245,158,11,.35);
+    color: var(--warn);
+    font-size: 12.5px;
+    font-weight: 600;
+    text-align: center;
+    padding: 7px 14px;
+    letter-spacing: .01em;
+  }
+
+  /* Top operational bar */
+  .topbar {
+    background: var(--bg2);
+    border-bottom: 1px solid var(--line);
+    position: sticky; top: 0; z-index: 40;
+    backdrop-filter: blur(8px);
+  }
+  .topbar-in {
+    max-width: 1320px; margin: 0 auto; padding: 10px 16px;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand-mark {
+    width: 34px; height: 34px; border-radius: 8px;
+    background: linear-gradient(135deg, #0ea5e9, #2563eb);
+    display: grid; place-items: center; color: #fff; flex-shrink: 0;
+  }
+  .brand h1 { font-size: 16px; font-weight: 700; letter-spacing: -.01em; line-height: 1.15; }
+  .brand p { font-size: 11.5px; color: var(--muted); font-family: var(--mono); }
+  .top-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 12px; }
+
+  .pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 4px 10px; border-radius: 999px;
+    border: 1px solid var(--line2); background: var(--card);
+    font-size: 11.5px; font-weight: 600; white-space: nowrap;
+  }
+  .pill.ok { color: var(--ok); background: var(--ok-bg); border-color: rgba(34,197,94,.3); }
+  .pill.warn { color: var(--warn); background: var(--warn-bg); border-color: rgba(245,158,11,.35); }
+  .pill.bad { color: var(--bad); background: var(--bad-bg); border-color: rgba(239,68,68,.35); }
+  .pill.info { color: var(--info); background: var(--info-bg); border-color: rgba(56,189,248,.35); }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); display: inline-block; }
+  .dot.off { background: var(--bad); }
+  .dot.warn { background: var(--warn); }
+
+  .btn {
+    border: 1px solid var(--line2); background: var(--card); color: var(--text);
+    padding: 5px 10px; border-radius: 7px; font-size: 12px; font-weight: 600; cursor: pointer;
+  }
+  .btn:hover { border-color: var(--accent); color: var(--accent); }
+  .btn.active { background: var(--info-bg); border-color: var(--accent); color: var(--accent); }
+
+  main { max-width: 1320px; margin: 0 auto; padding: 14px 16px 28px; display: flex; flex-direction: column; gap: 14px; }
+
+  /* Model telemetry strip */
+  .telemetry {
+    display: grid; grid-template-columns: 1.2fr 1.6fr 1fr; gap: 12px;
+  }
+  @media (max-width: 980px) { .telemetry { grid-template-columns: 1fr; } }
+
+  .panel {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 13px 15px;
+  }
+  .panel-hd {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    margin-bottom: 10px; padding-bottom: 7px; border-bottom: 1px solid var(--line);
+    flex-wrap: wrap;
+  }
+  .panel-title {
+    font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--muted);
+  }
+  .panel-sub { font-size: 11px; color: var(--muted); font-family: var(--mono); }
+
+  /* Weights bars */
+  .w-grid { display: flex; flex-direction: column; gap: 5px; }
+  .w-row { display: grid; grid-template-columns: 140px 1fr 48px 66px; align-items: center; gap: 8px; font-size: 11.5px; }
+  .w-name { font-family: var(--mono); color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .w-track { height: 6px; background: var(--bg2); border-radius: 999px; overflow: hidden; border: 1px solid var(--line); }
+  .w-fill { height: 100%; border-radius: 999px; }
+  .w-pct { font-family: var(--mono); text-align: right; color: var(--text); font-weight: 600; }
+  .w-mae { font-family: var(--mono); text-align: right; color: var(--muted); font-size: 10.5px; }
+
+  /* KPI mini rows */
+  .kv-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .kv { background: var(--card2); border: 1px solid var(--line); border-radius: 7px; padding: 7px 9px; }
+  .kv-lbl { font-size: 10.5px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+  .kv-val { font-size: 14px; font-weight: 700; font-family: var(--mono); margin-top: 2px; }
+  .kv-note { font-size: 10.5px; color: var(--muted); margin-top: 1px; }
+
+  /* Location cards */
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 12px; }
+  .loc-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+  .loc-name { font-size: 16px; font-weight: 700; }
+  .loc-cond { font-size: 12px; color: var(--muted); }
+  .loc-temp { font-size: 24px; font-weight: 800; font-family: var(--mono); color: var(--accent); letter-spacing: -.02em; }
+  .loc-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-bottom: 10px; }
+  @media (max-width: 520px) { .loc-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .risk-list { display: flex; flex-direction: column; gap: 6px; }
+  .risk-item { display: grid; grid-template-columns: 78px 1fr 34px 72px; align-items: center; gap: 8px; font-size: 11.5px; }
+  .risk-bar { height: 7px; background: var(--bg2); border-radius: 999px; overflow: hidden; border: 1px solid var(--line); }
+  .risk-fill { height: 100%; border-radius: 999px; }
+  .risk-score { font-family: var(--mono); font-weight: 700; text-align: right; }
+  .risk-lbl { font-size: 11px; text-align: right; font-weight: 600; }
+  .reasons { margin-top: 8px; font-size: 11px; color: var(--muted); border-top: 1px dashed var(--line); padding-top: 7px; line-height: 1.5; }
+
+  /* Rio + CIIAGRO row */
+  .dual { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  @media (max-width: 860px) { .dual { grid-template-columns: 1fr; } }
+
+  /* Meteogram + Map row */
+  .viz { display: grid; grid-template-columns: 1.45fr 1fr; gap: 12px; }
+  @media (max-width: 980px) { .viz { grid-template-columns: 1fr; } }
+  canvas { width: 100%; height: 290px; display: block; background: var(--bg2); border: 1px solid var(--line); border-radius: 8px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 10px; font-size: 11px; color: var(--muted); margin-top: 8px; font-family: var(--mono); }
+  .leg-item { display: inline-flex; align-items: center; gap: 5px; }
+  .leg-swatch { width: 12px; height: 3px; border-radius: 2px; display: inline-block; }
+
+  #map { width: 100%; height: 290px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg2); }
+  :root[data-theme="dark"] .leaflet-tile-pane { filter: invert(100%) hue-rotate(180deg) brightness(88%) contrast(92%); }
+
+  /* Tables */
+  .tbl-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; }
+  table { width: 100%; border-collapse: collapse; font-size: 11.5px; font-family: var(--mono); }
+  th, td { padding: 6px 8px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
+  th:first-child, td:first-child { text-align: left; position: sticky; left: 0; background: var(--card); }
+  th { background: var(--bg2); color: var(--muted); font-size: 10.5px; text-transform: uppercase; letter-spacing: .04em; font-weight: 700; }
+  tbody tr:hover td { background: var(--card2); }
+  tr:last-child td { border-bottom: none; }
+  .tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+
+  .alert {
+    padding: 10px 14px; border-radius: 8px; font-size: 12.5px;
+    background: var(--bad-bg); border: 1px solid rgba(239,68,68,.4); color: var(--bad);
+  }
+  footer {
+    max-width: 1320px; margin: 0 auto 26px; padding: 0 16px;
+    font-size: 11.5px; color: var(--muted); line-height: 1.6;
+    border-top: 1px solid var(--line); padding-top: 12px;
+  }
 </style>
 </head>
 <body>
 
+<div class="disclaimer" role="note">
+  Experimental, não é alerta oficial. Defesa Civil 199, Bombeiros 193.
+</div>
+
 <header class="topbar"><div class="topbar-in">
   <div class="brand">
-    <span class="brand-mark"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M17.5 19a4.5 4.5 0 0 0 0-9 6 6 0 0 0-11.5 1.5A4 4 0 0 0 6.5 19h11z"/></svg></span>
-    <div><h1>Itape-MiniPrev</h1><p>Previsão local · Itapetininga/SP · Centro e Vila Rio Branco</p></div>
+    <span class="brand-mark">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+        <path d="M17.5 19a4.5 4.5 0 0 0 0-9 6 6 0 0 0-11.5 1.5A4 4 0 0 0 6.5 19h11z"/>
+      </svg>
+    </span>
+    <div>
+      <h1>Itape-MiniPrev</h1>
+      <p id="runMeta">Itapetininga/SP · Ensemble 6 modelos · 4x/dia (01h, 07h, 13h, 19h BRT)</p>
+    </div>
   </div>
   <div class="top-right">
-    <span><span id="apiDot" class="dot off"></span> <span id="apiTxt">API offline</span></span>
-    <span id="levelBadge" class="badge">carregando…</span>
-    <button class="theme-btn" id="themeBtn" onclick="toggleTheme()">Tema: escuro</button>
+    <span class="pill"><span id="apiDot" class="dot off"></span><span id="apiTxt">carregando…</span></span>
+    <span id="degradedBadge" class="pill bad hidden">DEGRADADO</span>
+    <span id="levelBadge" class="pill info">N1 · modelo cru</span>
+    <span id="calBadge" class="pill">Calibração: …</span>
+    <button class="btn" id="themeBtn" onclick="toggleTheme()">Tema: escuro</button>
   </div>
 </div></header>
 
-<div class="tabsbar"><nav class="tabs">
-  <button id="navSite" class="on" onclick="show('site')">Previsão</button>
-</nav></div>
-
 <main>
   <div id="loadErr" class="alert hidden">
-    <b>Não foi possível carregar a previsão agora.</b>
-    Tente atualizar a página em alguns instantes.
+    <b>Não foi possível carregar os dados da previsão agora.</b> Verifique se <code>last_snapshot.json</code> ou a API local está disponível.
   </div>
 
-  <!-- ===== PREVISÃO ===== -->
-  <section id="viewSite">
-    <div class="cards" id="locCards"></div>
-
-    <div class="card" style="margin-bottom:16px">
-      <h2>Mapa de risco — Centro e Vila Rio Branco</h2>
-      <p class="muted" style="margin:6px 0 12px;max-width:820px">
-        Um único <b>quadrado entre o Centro e a Vila Rio Branco</b>, no estilo dos mapas de outlook do
-        <b>SPC (Storm Prediction Center)</b>, usando o <b>score de risco de temporal (0–100)</b> já calculado:
-        a <b>cor</b> e o <b>lado do quadrado</b> seguem o maior score dos dois bairros nas próximas 24 horas.
-        Clique no quadrado ou nos pontos dos bairros para ver os números.</p>
-      <div id="riskMap"></div>
-      <div style="margin-top:12px">
-        <div style="height:14px;border-radius:4px;border:1px solid rgba(0,0,0,.15);background:linear-gradient(90deg,#22c55e 0%,#eab308 35%,#f97316 62%,#dc2626 100%)"></div>
-        <div class="legend" style="justify-content:space-between;margin-top:5px">
-          <span><b>0</b> · Baixo</span><span><b>25</b> · Atenção</span><span><b>50</b> · Alto</span><span><b>75</b> · Crítico</span><span><b>100</b></span>
+  <!-- Telemetria do modelo -->
+  <section class="telemetry">
+    <div class="panel">
+      <div class="panel-hd">
+        <span class="panel-title">Status da Corrida</span>
+        <span id="nowTxt" class="panel-sub">—</span>
+      </div>
+      <div class="kv-grid">
+        <div class="kv">
+          <div class="kv-lbl">Nível Ativo</div>
+          <div id="kpiLevel" class="kv-val">N1</div>
+          <div id="kpiLevelNote" class="kv-note">fallback N3 → N2 → cru</div>
         </div>
-        <p class="muted" style="margin-top:4px">Cinza = sem previsão válida. O lado do quadrado também cresce com o maior score — é ilustrativo, não é uma área de alerta oficial.</p>
-      </div>
-      <p id="mapFallback" class="muted hidden" style="margin-top:8px">O mapa interativo precisa de internet para carregar as ruas. Centros: Centro (−23,5895; −48,0475) · Vila Rio Branco (−23,5893; −48,0682).</p>
-    </div>
-
-    <div class="grid2">
-      <div class="card">
-        <h2>Temperatura — próximas 24 horas</h2>
-        <p class="muted" style="margin-bottom:8px"><span style="color:#2563eb">—</span> Centro &nbsp;·&nbsp; <span style="color:#b45309">—</span> Vila Rio Branco (última coleta)</p>
-        <canvas id="tempChart" width="1000" height="480"></canvas>
-      </div>
-      <div class="card">
-        <h2>Comparativo hora a hora</h2>
-        <div class="scroll" style="margin-top:6px"><table>
-          <thead><tr><th>Hora</th><th>Centro</th><th>Chuva</th><th>Vila Rio Branco</th><th>Chuva</th></tr></thead>
-          <tbody id="hourlyBody"></tbody></table></div>
-      </div>
-    </div>
-
-    <h2 style="margin:26px 0 4px">Informações técnicas</h2>
-    <p class="muted" style="max-width:820px">Temperatura, chuva e risco de temporal estão no topo da página.
-      Daqui para baixo ficam os detalhes para quem quer acompanhar de perto: índices experimentais,
-      a tabela completa hora a hora e como os ajustes do modelo funcionam.</p>
-
-    <div class="grid2" style="margin-top:16px">
-      <div class="card">
-        <h2>Centro — detalhe hora a hora</h2>
-        <p class="muted" style="margin:4px 0 8px">Temperatura, chuva e índices de risco, hora a hora.</p>
-        <div class="scroll" style="overflow-x:auto"><table style="font-size:.82rem;white-space:nowrap">
-          <thead><tr><th>Hora</th><th>Temp</th><th>Chuva crua</th><th>Chuva cal.</th><th>Rajada</th><th>Umid.</th><th>Dif. entre modelos</th><th>CAPE</th><th>Tend. pressão</th><th>Raio</th><th>Enchente</th><th>Neblina</th><th>Modelos (menor–maior)</th></tr></thead>
-          <tbody id="detailCentro"></tbody></table></div>
-      </div>
-      <div class="card">
-        <h2>Vila Rio Branco — detalhe hora a hora</h2>
-        <p class="muted" style="margin:4px 0 8px">Temperatura, chuva e índices de risco, hora a hora.</p>
-        <div class="scroll" style="overflow-x:auto"><table style="font-size:.82rem;white-space:nowrap">
-          <thead><tr><th>Hora</th><th>Temp</th><th>Chuva crua</th><th>Chuva cal.</th><th>Rajada</th><th>Umid.</th><th>Dif. entre modelos</th><th>CAPE</th><th>Tend. pressão</th><th>Raio</th><th>Enchente</th><th>Neblina</th><th>Modelos (menor–maior)</th></tr></thead>
-          <tbody id="detailVila"></tbody></table></div>
+        <div class="kv">
+          <div class="kv-lbl">Calibração (Platt)</div>
+          <div id="kpiCal" class="kv-val">—</div>
+          <div id="kpiCalNote" class="kv-note">aguardando pares</div>
+        </div>
+        <div class="kv">
+          <div class="kv-lbl">Janela / Rotação</div>
+          <div class="kv-val">24h / 7d</div>
+          <div class="kv-note">histórico em .csv.gz mensal</div>
+        </div>
+        <div class="kv">
+          <div class="kv-lbl">Fuso Fixo</div>
+          <div class="kv-val">UTC-3</div>
+          <div class="kv-note">America/Sao_Paulo</div>
+        </div>
       </div>
     </div>
 
-    <h3 style="margin:22px 0 4px;font-size:1.05rem;font-weight:500">Índices experimentais</h3>
-    <p class="muted" style="max-width:820px">Cálculos novos, ainda em calibração com os dados locais — use como complemento,
-      não como alerta oficial. O básico e importante está no topo da página.</p>
-    <div class="cards" id="expCards" style="margin-top:12px"></div>
-
-    <h3 style="margin:22px 0 4px;font-size:1.05rem;font-weight:500">Como o modelo ajusta a previsão — os três níveis</h3>
-    <p class="muted" style="max-width:820px">A previsão sempre começa no modelo meteorológico mundial. Depois, aplicamos
-      camadas locais de correção — sempre com fallback: se o nível mais alto não estiver disponível, vale o anterior.</p>
-    <div class="levels">
-      <div class="card lvl-card">
-        <div class="lvl-num">Nível 1 · Base</div><h2>Modelo cru (Open-Meteo)</h2>
-        <p class="muted">A previsão original do modelo meteorológico global para o ponto, já com as 12 variáveis horárias e os indicadores derivados (tendência de pressão, diferença entre modelos, rajada e score de risco).</p>
-        <ul><li>Funciona sem nenhum dado local</li><li>É a referência contra a qual tudo é comparado</li></ul>
-        <div class="lvl-status"><span class="badge info" id="lvlS1">Base</span></div>
+    <div class="panel">
+      <div class="panel-hd">
+        <span class="panel-title">Pesos do Ensemble (MAE 14d)</span>
+        <span class="panel-sub">6 modelos Open-Meteo</span>
       </div>
-      <div class="card lvl-card">
-        <div class="lvl-num">Nível 2 · Correção de viés</div><h2>Erro sistemático do bairro</h2>
-        <p class="muted">Com as observações reais de cada bairro, medimos o erro médio por período do dia e antecedência — e descontamos esse viés da previsão. Precisa de pelo menos 10 pares por combinação.</p>
-        <ul><li>Corrige, por exemplo, “esquenta demais à tarde”</li><li>Sem dados suficientes, volta para o viés geral do bairro</li></ul>
-        <div class="lvl-status"><span class="badge" id="lvlS2">Aguardando observações</span></div>
-      </div>
-      <div class="card lvl-card">
-        <div class="lvl-num">Nível 3 · ML local</div><h2>Aprendizado de máquina leve</h2>
-        <p class="muted">Dois modelos próprios, em Python puro: regressão Ridge para o erro de temperatura e regressão logística para calibrar a probabilidade de chuva. Só entram em produção se vencerem o modelo cru na validação temporal.</p>
-        <ul><li>Usa umidade, nuvens, CAPE, pressão, hora do dia e bairro</li><li>Re-treina sozinho todo dia às 20h (com trava de qualidade)</li></ul>
-        <div class="lvl-status"><span class="badge" id="lvlS3">Aguardando 30+ pares e aprovação</span></div>
-      </div>
+      <div id="weightsGrid" class="w-grid"><span class="muted">Carregando pesos…</span></div>
     </div>
-    <p class="muted" style="margin-top:12px">Cadeia de fallback: <b>N3 → N2 → N1</b>. O CSV bruto nunca é alterado — os ajustes aparecem apenas na exibição.</p>
+
+    <div class="panel">
+      <div class="panel-hd">
+        <span class="panel-title">Pontos Monitorados</span>
+        <span class="panel-sub">escala municipal</span>
+      </div>
+      <div id="pointsSummary" class="kv-grid"><span class="muted">—</span></div>
+    </div>
   </section>
 
-  
+  <!-- Cards por bairro -->
+  <section id="locCards" class="cards"></section>
+
+  <!-- Rio Itapetininga + Estação CIIAGRO -->
+  <section class="dual">
+    <div class="panel" id="riverCard">
+      <div class="panel-hd">
+        <span class="panel-title">Rio Itapetininga</span>
+        <span id="riverStatusPill" class="pill warn">nível indisponível</span>
+      </div>
+      <div class="kv-grid">
+        <div class="kv">
+          <div class="kv-lbl">Último Nível</div>
+          <div id="riverLevel" class="kv-val">nível indisponível</div>
+          <div id="riverWhen" class="kv-note">sem leitura</div>
+        </div>
+        <div class="kv">
+          <div class="kv-lbl">Tendência (24h)</div>
+          <div id="riverTrend" class="kv-val">indisponível</div>
+          <div id="riverDelta" class="kv-note">exige ≥ 2 leituras em 24h</div>
+        </div>
+      </div>
+      <div style="margin-top:9px;padding-top:8px;border-top:1px dashed var(--line)">
+        <div class="kv-lbl" style="margin-bottom:5px">Chuva rio acima — Pilar do Sul (ponto de referência, estimativa de modelo)</div>
+        <div class="kv-grid" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+          <div class="kv"><div class="kv-lbl">24h</div><div id="up24" class="kv-val">—</div></div>
+          <div class="kv"><div class="kv-lbl">72h</div><div id="up72" class="kv-val">—</div></div>
+          <div class="kv"><div class="kv-lbl">7 dias</div><div id="up7d" class="kv-val">—</div></div>
+        </div>
+        <p id="riverNote" class="muted" style="font-size:11px;margin-top:6px">
+          Sem cota de inundação definida e sem previsão de hora de cheia. Pilar do Sul é ponto de referência, não a bacia inteira.
+        </p>
+      </div>
+    </div>
+
+    <div class="panel" id="ciiagroCard">
+      <div class="panel-hd">
+        <span class="panel-title">Estação Local — CIIAGRO (id=29)</span>
+        <span id="ciiagroPill" class="pill">indisponível</span>
+      </div>
+      <div class="kv-grid">
+        <div class="kv">
+          <div class="kv-lbl">Temperatura (média hora)</div>
+          <div id="ciTemp" class="kv-val">—</div>
+          <div id="ciTime" class="kv-note">sem leitura</div>
+        </div>
+        <div class="kv">
+          <div class="kv-lbl">Umidade (média hora)</div>
+          <div id="ciHum" class="kv-val">—</div>
+          <div id="ciSamples" class="kv-note">leituras: —</div>
+        </div>
+        <div class="kv">
+          <div class="kv-lbl">Chuva na hora (soma)</div>
+          <div id="ciRain" class="kv-val">—</div>
+          <div id="ciComplete" class="kv-note">hora completa: —</div>
+        </div>
+        <div class="kv">
+          <div class="kv-lbl">Fonte</div>
+          <div class="kv-val" style="font-size:12px">Medido</div>
+          <div class="kv-note">Janela do Fruticultor · UTC-3 local</div>
+        </div>
+      </div>
+      <p class="muted" style="font-size:11px;margin-top:7px">
+        Coleta separada a cada 3h (<code>ciiagro_hourly_log.csv</code>). A página identifica <i>Estação:Itapetininga</i>; o código <code>V0390</code> não é exibido nela.
+      </p>
+    </div>
+  </section>
+
+  <!-- Meteograma multi-modelo + Mapa -->
+  <section class="viz">
+    <div class="panel">
+      <div class="panel-hd">
+        <div>
+          <span class="panel-title">Meteograma Multi-Modelo (24h)</span>
+          <span class="panel-sub" style="margin-left:8px">spaghetti de temperatura + prob. chuva</span>
+        </div>
+        <div id="chartTabs" class="tabs"></div>
+      </div>
+      <canvas id="meteogram" width="900" height="320"></canvas>
+      <div id="chartLegend" class="legend"></div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-hd">
+        <span class="panel-title">Mapa de Risco</span>
+        <span class="panel-sub">Itapetininga/SP</span>
+      </div>
+      <div id="map"></div>
+      <p id="mapFallback" class="muted hidden" style="font-size:11px;margin-top:6px">
+        Mapa interativo indisponível offline.
+      </p>
+    </div>
+  </section>
+
+  <!-- Tabela detalhada hora a hora -->
+  <section class="panel">
+    <div class="panel-hd">
+      <div>
+        <span class="panel-title">Saída Numérica Hora a Hora</span>
+        <span class="panel-sub" style="margin-left:8px">ensemble · dispersão · índices locais</span>
+      </div>
+      <div id="tableTabs" class="tabs"></div>
+    </div>
+    <div class="tbl-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Hora</th>
+            <th>Temp °C</th>
+            <th>Chuva crua</th>
+            <th>Chuva cal.</th>
+            <th>Raj. km/h</th>
+            <th>UR %</th>
+            <th>Spread T</th>
+            <th>CAPE</th>
+            <th>ΔP 3h</th>
+            <th>Raio</th>
+            <th>Ench.</th>
+            <th>Nebl.</th>
+            <th>Faixa modelos</th>
+          </tr>
+        </thead>
+        <tbody id="detailBody"></tbody>
+      </table>
+    </div>
+  </section>
 </main>
 
 <footer>
-  <span>Fonte da previsão: Open-Meteo · Ajuste local com observações dos bairros</span>
-  <span id="nowTxt"></span>
+  <b>Créditos de dados:</b>
+  previsão meteorológica por <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> ·
+  observações locais por <a href="http://www.ciiagro.org.br/janeladofruticultor/estacao.php?id=29" target="_blank" rel="noopener">CIIAGRO / Janela do Fruticultor</a> (IAC / CTH-DAEE) ·
+  mapas por <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> / <a href="https://leafletjs.com/" target="_blank" rel="noopener">Leaflet</a>.<br>
+  Experimental, não é alerta oficial. Defesa Civil 199, Bombeiros 193.
 </footer>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const f1 = v => v === "" || v == null ? "—" : Number(v).toFixed(1);
-const WMO = {0:"Céu limpo",1:"Predominantemente limpo",2:"Parcialmente nublado",3:"Nublado",45:"Nevoa",48:"Nevoa com geada",51:"Garoa fraca",53:"Garoa",55:"Garoa forte",61:"Chuva fraca",63:"Chuva",65:"Chuva forte",80:"Pancada fraca",81:"Pancada",82:"Pancada forte",95:"Temporal",96:"Temporal com granizo",99:"Temporal com granizo forte"};
-const NAMES = {centro: "Centro", vila_rio_branco: "Vila Rio Branco"};
-const MODEL_KEYS = ["temp_ecmwf_ifs025", "temp_gfs_seamless", "temp_icon_seamless",
-                    "temp_gem_seamless", "temp_bom_access_global", "temp_meteofrance_seamless"];
-const ICON = {
-  thermo: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M14 4a2 2 0 1 0-4 0v9.3a4.5 4.5 0 1 0 4 0z"/><circle cx="12" cy="18" r="1.6" fill="currentColor" stroke="none"/></svg>',
-  wind: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 8h9a3 3 0 1 0-3-3M2 12h14a3 3 0 1 1-3 3M3 16h6"/></svg>',
-  drop: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3s6 6.8 6 11a6 6 0 1 1-12 0c0-4.2 6-11 6-11z"/></svg>',
-  bolt: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M13 2 4 14h6l-1 8 9-12h-6z"/></svg>'
-};
-let LATEST = {}, STATUS = null, FC_ROWS = [];
+const fmt = (v, d = 1) => v === "" || v == null || !Number.isFinite(+v) ? "indisponível" : (+v).toFixed(d);
+const fmtNum = (v, d = 1) => v === "" || v == null || !Number.isFinite(+v) ? "—" : (+v).toFixed(d);
 
-const COORDS = { centro: [-23.589493, -48.0474542], vila_rio_branco: [-23.5893277, -48.0682254] };
-let MAP = null, RISK_LAYER = null, TILE_LAYER = null;
-const TILE_URLS = {   // mesmos tiles OSM nos dois temas; o escuro vem do filtro CSS
-  dark: "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
-  light: "https://tile.openstreetmap.org/{z}/{x}/{y}.png"
+const WMO = {
+  0:"Céu limpo",1:"Pred. limpo",2:"Parc. nublado",3:"Nublado",45:"Névoa",48:"Névoa c/ geada",
+  51:"Garoa fraca",53:"Garoa",55:"Garoa forte",61:"Chuva fraca",63:"Chuva",65:"Chuva forte",
+  80:"Pancada fraca",81:"Pancada",82:"Pancada forte",95:"Temporal",96:"Temporal c/ granizo",99:"Temporal forte"
 };
-const TILE_ATTR = { dark: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
-                    light: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' };
+const MODEL_COLORS = {
+  ecmwf_ifs025: "#38bdf8",
+  gfs_seamless: "#a78bfa",
+  icon_seamless: "#34d399",
+  gem_seamless: "#fbbf24",
+  bom_access_global: "#f472b6",
+  meteofrance_seamless: "#fb923c"
+};
+const MODEL_SHORT = {
+  ecmwf_ifs025: "ECMWF",
+  gfs_seamless: "GFS",
+  icon_seamless: "ICON",
+  gem_seamless: "GEM",
+  bom_access_global: "BOM",
+  meteofrance_seamless: "ARPEGE"
+};
+const COORDS_FALLBACK = {
+  centro: [-23.589493, -48.0474542],
+  vila_rio_branco: [-23.5893277, -48.0682254]
+};
+
+let SNAP = null, STATUS = null, LATEST = {}, SELECTED_LOC = null, MAP = null, RISK_LAYER = null, TILE_LAYER = null;
+
 function isDark() { return document.documentElement.dataset.theme !== "light"; }
 function applyTheme(t) {
   document.documentElement.dataset.theme = t;
   try { localStorage.setItem("itape-theme", t); } catch (e) {}
   $("themeBtn").textContent = t === "dark" ? "Tema: escuro" : "Tema: claro";
-  if (TILE_LAYER) TILE_LAYER.setUrl(TILE_URLS[t === "dark" ? "dark" : "light"]);
-  drawChart();
+  drawMeteogram();
 }
 function toggleTheme() { applyTheme(isDark() ? "light" : "dark"); }
-/* Quadrado (alinhado aos eixos) centrado entre os dois bairros */
-function squareBounds(mid, side_m) {
-  const [lat, lon] = mid, half = side_m / 2;
-  const dLat = half / 111320, dLon = half / (111320 * Math.cos(lat * Math.PI / 180));
-  return [[lat - dLat, lon - dLon], [lat + dLat, lon + dLon]];
-}
-/* Cor continua 0-100 (estilo SPC): verde -> amarelo -> laranja -> vermelho */
-function scoreColor(score) {
-  const stops = [[0, "#22c55e"], [35, "#eab308"], [62, "#f97316"], [100, "#dc2626"]];
-  const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
-  for (let i = 1; i < stops.length; i++) {
-    if (score <= stops[i][0]) {
-      const [s0, c0] = stops[i - 1], [s1, c1] = stops[i], f = (score - s0) / (s1 - s0), a = hex(c0), b = hex(c1);
-      return "rgb(" + a.map((v, j) => Math.round(v + (b[j] - v) * f)).join(",") + ")";
-    }
-  }
-  return "#dc2626";
+
+function riskColor(score) {
+  if (score == null || !Number.isFinite(+score)) return "#64748b";
+  if (score >= 70) return "#ef4444";
+  if (score >= 45) return "#f59e0b";
+  if (score >= 25) return "#38bdf8";
+  return "#22c55e";
 }
 
-function initMap() {
-  if (MAP || typeof L === "undefined") { if (typeof L === "undefined") $("mapFallback").classList.remove("hidden"); return; }
-  MAP = L.map("riskMap", { scrollWheelZoom: false }).setView([-23.5894, -48.0578], 13);
-  const tema = isDark() ? "dark" : "light";
-  TILE_LAYER = L.tileLayer(TILE_URLS[tema], { maxZoom: 18, attribution: TILE_ATTR[tema], subdomains: "abcd" }).addTo(MAP);
-  RISK_LAYER = L.layerGroup().addTo(MAP);
-  MAP.on("focus", () => MAP.scrollWheelZoom.enable());
-  MAP.on("blur", () => MAP.scrollWheelZoom.disable());
-}
-function updateMap() {
-  initMap();
-  if (!MAP || !RISK_LAYER) return;
-  RISK_LAYER.clearLayers();
-  const pts = Object.keys(COORDS);
-  // Centro do quadrado: meio da area que abrange Centro, Vila e sua casa
-  const allPts = pts.map(k => COORDS[k]);
-  const lats = allPts.map(p => p[0]), lons = allPts.map(p => p[1]);
-  const mid = [(Math.min(...lats) + Math.max(...lats)) / 2, (Math.min(...lons) + Math.max(...lons)) / 2];
-  const needSide = Math.max((Math.max(...lats) - Math.min(...lats)) * 111320,
-                            (Math.max(...lons) - Math.min(...lons)) * 111320 * Math.cos(mid[0] * Math.PI / 180)) + 500;
-  const info = {};
-  let maxScore = null;
-  for (const loc of pts) {
-    const s = LATEST[loc]?.summary || {};
-    const score = s.risk_max && s.risk_max.storm_risk_score !== "" ? Number(s.risk_max.storm_risk_score) : null;
-    info[loc] = { s, score, label: s.risk_max?.storm_risk_label || "" };
-    if (score !== null && (maxScore === null || score > maxScore)) maxScore = score;
-  }
-  // Um unico quadrado entre os bairros e sua casa: o lado cobre os tres
-  // pontos (com folga) e cresce com o maior score (0-100)
-  const lado = Math.max(needSide, maxScore === null ? 2200 : Math.max(2200, Math.round(700 + maxScore * 26)));
-  const cor = maxScore === null ? "#94a3b8" : scoreColor(maxScore);
-  const bounds = squareBounds(mid, lado);
-  const quad = L.rectangle(bounds, { color: cor, weight: 2, fillColor: cor, fillOpacity: maxScore === null ? 0.10 : 0.25 }).addTo(RISK_LAYER);
-  const popupQuad = `<b>Área Centro × Vila Rio Branco</b><br>` + pts.map(loc => {
-    const { s, score, label } = info[loc];
-    return `${esc(NAMES[loc])}: score <b>${score === null ? "sem previsão" : score + " · " + esc(label)}</b> · ` +
-           `${f1(s.temp_min?.temperature_2m)}–${f1(s.temp_max?.temperature_2m)} °C · chuva máx. ${f1(s.precip_prob_max?.precipitation_probability)}%`;
-  }).join("<br>");
-  quad.bindPopup(popupQuad);
-  for (const loc of pts) {   // pontinhos dos bairros (sem poligonos individuais)
-    const { s, score, label } = info[loc];
-    const corDot = score === null ? "#94a3b8" : scoreColor(score);
-    const dot = L.circleMarker(COORDS[loc], { radius: 6, color: "#fff", weight: 2, fillColor: corDot, fillOpacity: 1 }).addTo(RISK_LAYER);
-    dot.bindPopup(`<b>${esc(NAMES[loc])}</b><br>Temperatura: ${f1(s.temp_min?.temperature_2m)}–${f1(s.temp_max?.temperature_2m)} °C<br>` +
-      `Chuva máx.: ${f1(s.precip_prob_max?.precipitation_probability)}% · Rajada: ${f1(s.gust_max?.wind_gusts_10m)} km/h<br>` +
-      `Score de risco (0–100): <b>${score === null ? "sem previsão" : score + " · " + esc(label)}</b>`);
-  }
-  MAP.fitBounds(L.latLngBounds(bounds), { padding: [18, 18] });
-  setTimeout(() => MAP.invalidateSize(), 60);
-}
-function show(v) {
-  $("viewSite").classList.toggle("hidden", v !== "site");
-  $("navSite").classList.toggle("on", v === "site");
-  if (v === "site") { drawChart(); updateMap(); }
-}
-function riskBadge(label) { return label ? `<span class="risk risk-${esc(label)}">${esc(label)}</span>` : "—"; }
-
-function levelOf(score) { score = Number(score); return score < 25 ? "Baixo" : score < 50 ? "Atenção" : score < 75 ? "Alto" : "Crítico"; }
-function renderSite() {
-  const expData = [];
-  $("locCards").innerHTML = Object.entries(LATEST).map(([loc, pack]) => {
-    const rows = pack.rows || [], s = pack.summary || {}, first = rows[0] || {};
-    const at = r => r && r.target_time ? " às " + String(r.target_time).slice(11, 16) : "";
-    const peak = key => rows.reduce((b, r) => { const v = parseFloat(r[key]); return Number.isFinite(v) && (!b || v > parseFloat(b[key])) ? r : b; }, null);
-    const lk = peak("lightning_risk_score"), fl = peak("flood_risk_score"), fg = peak("fog_risk_score"), pc = peak("precip_prob_calibrated");
-    const D = {
-      raio: s.lightning || (lk ? { score: lk.lightning_risk_score, label: lk.lightning_risk_label, peak_time: (lk.target_time || "").slice(11, 16), reason: lk.lightning_reason } : null),
-      ench: s.flood || (fl ? { score: fl.flood_risk_score, label: fl.flood_risk_label, peak_time: (fl.target_time || "").slice(11, 16), precip_3h_mm: fl.flood_precip_3h_mm, precip_24h_mm: fl.flood_precip_24h_mm, reason: fl.flood_reason } : null),
-      nebl: s.fog || (fg ? { score: fg.fog_risk_score, label: fg.fog_risk_label, peak_time: (fg.target_time || "").slice(11, 16), reason: fg.fog_reason } : null)};
-    const spreads = rows.map(r => parseFloat(r.ensemble_temp_spread_c)).filter(Number.isFinite);
-    const spreadMean = s.ensemble_spread_c ?? (spreads.length ? spreads.reduce((a, b) => a + b, 0) / spreads.length : null);
-    const conf = s.confidence || (spreadMean === null ? "—" : spreadMean <= 0.8 ? "Alta" : spreadMean <= 1.8 ? "Média" : "Baixa");
-    const riskRow = (icon, nome, d) => d ? `<div class="mrow"><span><span class="micon">${icon}</span>${nome}</span><b>${d.score} · ${riskBadge(d.label)}${d.peak_time ? " às " + d.peak_time : ""}</b></div>` : "";
-    expData.push({ loc, D, rawMax: s.precip_prob_max?.precipitation_probability,
-                   calMax: pc?.precip_prob_calibrated ?? s.rain_cal_max?.precip_prob_calibrated,
-                   adjMin: s.temp_adj_min?.temperature_2m, adjMax: s.temp_adj_max?.temperature_2m });
-    return `<article class="card">
-      <div class="loc-head"><span class="loc-name">${esc(NAMES[loc] || loc)}</span>
-        <span class="muted">${esc(WMO[first.weather_code] || "—")}</span></div>
-      <div class="big-temp">${f1(first.temperature_2m)}<span> °C</span></div>
-      <div class="muted">Previsão para ${esc((first.target_time || "").slice(0, 16).replace("T", " às "))} · coleta ${esc((pack.run_timestamp || "").replace("T", " "))}</div>
-      <div class="metrics">
-        <div class="mrow"><span><span class="micon">${ICON.thermo}</span>Temperatura (24h)</span><b>${f1(s.temp_min?.temperature_2m)} – ${f1(s.temp_max?.temperature_2m)} °C</b></div>
-        <div class="mrow"><span><span class="micon">${ICON.wind}</span>Confiança do modelo</span><b>${conf}</b></div>
-        <div class="mrow"><span><span class="micon">${ICON.wind}</span>Rajada máxima</span><b>${f1(s.gust_max?.wind_gusts_10m)} km/h${at(s.gust_max)}</b></div>
-        <div class="mrow"><span><span class="micon">${ICON.drop}</span>Chuva</span><b>${f1(pc?.precip_prob_calibrated ?? s.rain_cal_max?.precip_prob_calibrated ?? s.precip_prob_max?.precipitation_probability)}%${at(pc)}</b></div>
-        <div class="mrow"><span><span class="micon">${ICON.bolt}</span>Risco de temporal</span><b>${s.risk_max ? s.risk_max.storm_risk_score + " · " : ""}${riskBadge(s.risk_max?.storm_risk_label)}${at(s.risk_max)}</b></div>
-      </div></article>`;
-  }).join("") || '<div class="card"><p class="muted">Nenhuma previsão coletada ainda. Execute o forecaster para gerar a primeira coleta.</p></div>';
-  const expRow = (icon, nome, d) => d ? `<div class="mrow"><span><span class="micon">${icon}</span>${nome}</span><b>${d.score} · ${riskBadge(d.label)}${d.peak_time ? " às " + d.peak_time : ""}</b></div>` : "";
-  $("expCards").innerHTML = expData.map(({ loc, D, rawMax, calMax, adjMin, adjMax }) => `<article class="card">
-      <div class="loc-head"><span class="loc-name">${esc(NAMES[loc] || loc)}</span><span class="badge warn">Experimental</span></div>
-      <div class="metrics">
-        ${adjMin != null ? `<div class="mrow"><span><span class="micon">${ICON.thermo}</span>Temperatura corrigida (24h)</span><b>${f1(adjMin)} – ${f1(adjMax)} °C</b></div>` : ""}
-        <div class="mrow"><span><span class="micon">${ICON.drop}</span>Chuva crua → calibrada</span><b>${f1(rawMax)}% → ${f1(calMax ?? rawMax)}%</b></div>
-        ${expRow(ICON.bolt, "Risco de raio", D.raio)}
-        ${expRow(ICON.drop, "Risco de enchente", D.ench)}
-        ${expRow(ICON.wind, "Risco de neblina", D.nebl)}
-      </div>
-      <p class="muted" style="margin-top:8px;font-size:.8rem">
-        ${D.raio ? "Raio: " + esc(D.raio.reason || "") + "<br>" : ""}
-        ${D.ench ? "Enchente: acum. 3h " + f1(D.ench.precip_3h_mm) + " mm · 24h " + f1(D.ench.precip_24h_mm) + " mm (" + esc(D.ench.reason || "") + ")<br>" : ""}
-        ${D.nebl ? "Neblina: " + esc(D.nebl.reason || "") : ""}</p>
-    </article>`).join("");
-
-  const hours = [...new Set(Object.values(LATEST).flatMap(p => (p.rows || []).map(r => r.target_time)))].sort();
-  const at = (loc, t) => (LATEST[loc]?.rows || []).find(r => r.target_time === t);
-  const cell = r => r ? f1(r.temperature_2m) + " °C" : "—", rain = r => r ? f1(r.precipitation_probability) + "%" : "—";
-  $("hourlyBody").innerHTML = hours.map(t =>
-    `<tr><td>${t.slice(11, 16)}</td><td>${cell(at("centro", t))}</td><td>${rain(at("centro", t))}</td><td>${cell(at("vila_rio_branco", t))}</td><td>${rain(at("vila_rio_branco", t))}</td></tr>`).join("");
-  const num = (v, d = 0) => v === "" || v == null || !Number.isFinite(+v) ? "—" : (+v).toFixed(d);
-  const detail = rows => rows.map(r => {
-    const mt = MODEL_KEYS.map(k => parseFloat(r[k])).filter(Number.isFinite);
-    const range = mt.length ? Math.min(...mt).toFixed(1) + "–" + Math.max(...mt).toFixed(1) : "—";
-    const dif = mt.length >= 2 ? (Math.max(...mt) - Math.min(...mt)).toFixed(1) : "—";
-    return `<tr><td>${(r.target_time || "").slice(11, 16)}</td><td>${num(r.temperature_2m, 1)}</td>` +
-      `<td>${num(r.precipitation_probability)}%</td><td>${num(r.precip_prob_calibrated)}%</td><td>${num(r.wind_gusts_10m)}</td>` +
-      `<td>${num(r.relative_humidity_2m)}%</td><td>${dif}</td><td>${num(r.cape)}</td>` +
-      `<td>${num(r.pressure_tendency_3h_hpa, 1)}</td><td>${num(r.lightning_risk_score)}</td><td>${num(r.flood_risk_score)}</td><td>${num(r.fog_risk_score)}</td>` +
-      `<td>${range}</td></tr>`;
-  }).join("");
-  if ($("detailCentro")) $("detailCentro").innerHTML = detail(LATEST.centro?.rows || []);
-  if ($("detailVila")) $("detailVila").innerHTML = detail(LATEST.vila_rio_branco?.rows || []);
-  drawChart(); updateMap();
-}
-function drawChart() {
-  const cv = $("tempChart"); if (!cv) return;
-  const dark = isDark();
-  const series = [["centro", dark ? "#a8c7fa" : "#0b57d0"], ["vila_rio_branco", dark ? "#ffb59b" : "#8f4c00"]]
-    .map(([loc, cor]) => ({ cor, rows: (LATEST[loc]?.rows || []).map(r => +r.temperature_2m) })).filter(s => s.rows.length);
-  if (!series.length) return;
-  const ctx = cv.getContext("2d"), W = cv.width, H = cv.height, pad = 52;
-  const all = series.flatMap(s => s.rows).filter(Number.isFinite);
-  const lo = Math.floor(Math.min(...all) - 1), hi = Math.ceil(Math.max(...all) + 1);
-  const X = i => pad + i * (W - 2 * pad) / 23, Y = t => H - pad - (t - lo) * (H - 2 * pad) / (hi - lo);
-  ctx.clearRect(0, 0, W, H);
-  ctx.font = "600 21px -apple-system, Segoe UI, sans-serif";
-  for (let t = lo; t <= hi; t += 5) {
-    ctx.strokeStyle = dark ? "#22304a" : "#e6ebf1"; ctx.beginPath(); ctx.moveTo(pad, Y(t)); ctx.lineTo(W - pad, Y(t)); ctx.stroke();
-    ctx.fillStyle = "#94a3b8"; ctx.fillText(t + "°", 10, Y(t) + 7);
-  }
-  for (const s of series) {
-    ctx.strokeStyle = s.cor; ctx.lineWidth = 4; ctx.lineJoin = "round"; ctx.beginPath();
-    s.rows.forEach((v, i) => i ? ctx.lineTo(X(i), Y(v)) : ctx.moveTo(X(i), Y(v)));
-    ctx.stroke();
-  }
-}
 function renderStatus() {
   const st = STATUS || {};
   const lvl = st.level || "N1";
-  $("levelBadge").textContent = lvl === "N3" ? "Nível 3 · ML em produção" : lvl === "N2" ? "Nível 2 · correção de viés" : "Nível 1 · modelo cru";
-  $("levelBadge").className = "badge " + (lvl === "N1" ? "warn" : "ok");
-  const setLvl = (id, txt, cls) => { const el = $(id); if (el) { el.textContent = txt; el.className = "badge " + cls; } };
-  if (lvl === "N3") { setLvl("lvlS1", "Base · sempre disponível", "info"); setLvl("lvlS2", "Reserva de fallback", ""); setLvl("lvlS3", "Ativo agora", "ok"); }
-  else if (lvl === "N2") { setLvl("lvlS1", "Base · sempre disponível", "info"); setLvl("lvlS2", "Ativo agora", "ok"); setLvl("lvlS3", "Aguardando 30+ pares e aprovação no teste", "warn"); }
-  else { setLvl("lvlS1", "Ativo agora", "ok"); setLvl("lvlS2", "Aguardando observações reais", "warn"); setLvl("lvlS3", "Aguardando 30+ pares e aprovação no teste", "warn"); }
-  $("nowTxt").textContent = st.generated_at ? "Atualizado em " + st.generated_at.replace("T", " às ") : "";
+  const lvlText = lvl === "N3" ? "N3 · ML local" : lvl === "N2" ? "N2 · viés corrigido" : "N1 · modelo cru";
+  $("levelBadge").textContent = lvlText;
+  $("levelBadge").className = "pill " + (lvl === "N1" ? "warn" : "ok");
+  $("kpiLevel").textContent = lvl;
+  $("kpiLevelNote").textContent = lvl === "N3" ? "ML em produção (fallback N2→N1)" : lvl === "N2" ? "correção de viés ativa" : "aguardando observações";
+
+  $("degradedBadge").classList.toggle("hidden", !st.degraded);
+  if (st.degraded && (st.failed_locations || []).length) {
+    $("degradedBadge").title = "Falharam: " + st.failed_locations.join(", ");
+  }
+
+  const cal = st.calibration || {};
+  const calStatus = cal.status || "aguardando_dados";
+  $("kpiCal").textContent = calStatus === "calibrada" ? "Ativa" : "Aguard.";
+  $("kpiCalNote").textContent = calStatus === "calibrada"
+    ? `Brier ${fmtNum(cal.brier_before, 3)} → ${fmtNum(cal.brier_after, 3)} (n=${cal.n_pairs ?? 0})`
+    : `n=${cal.n_pairs ?? 0} pares`;
+  $("calBadge").textContent = calStatus === "calibrada" ? `Platt ativa (n=${cal.n_pairs ?? 0})` : `Platt: ${calStatus.replaceAll("_", " ")}`;
+  $("calBadge").className = "pill " + (calStatus === "calibrada" ? "ok" : "warn");
+
+  $("nowTxt").textContent = st.generated_at ? st.generated_at.replace("T", " ") + " BRT" : "—";
+
+  // Pesos do ensemble
+  const usage = st.model_usage || {};
+  const weights = st.weights || {};
+  const models = st.models || Object.keys(weights);
+  if (models.length) {
+    $("weightsGrid").innerHTML = models.map(m => {
+      const w = usage[m]?.weight ?? weights[m] ?? 0;
+      const pct = (w * 100).toFixed(1);
+      const mae = usage[m]?.mae14d_temp ?? st.model_mae_14d_temp?.[m];
+      const cor = MODEL_COLORS[m] || "#38bdf8";
+      return `<div class="w-row">
+        <span class="w-name" title="${esc(m)}"><span class="leg-swatch" style="background:${cor};margin-right:6px"></span>${esc(MODEL_SHORT[m] || m)}</span>
+        <div class="w-track"><div class="w-fill" style="width:${Math.min(100, w * 100)}%;background:${cor}"></div></div>
+        <span class="w-pct">${pct}%</span>
+        <span class="w-mae">${mae != null ? "MAE " + Number(mae).toFixed(2) : "MAE —"}</span>
+      </div>`;
+    }).join("");
+  }
+  renderRiver();
+}
+
+function renderRiver() {
+  const r = (STATUS && STATUS.river) || (SNAP && SNAP.river) || null;
+  const pill = $("riverStatusPill");
+  if (!r || !r.available || r.nivel_m == null) {
+    $("riverLevel").textContent = "nível indisponível";
+    pill.textContent = "nível indisponível";
+    pill.className = "pill warn";
+  } else {
+    $("riverLevel").textContent = Number(r.nivel_m).toFixed(2) + " m";
+    pill.textContent = "leitura recente";
+    pill.className = "pill ok";
+  }
+  $("riverWhen").textContent = r && r.data_hora
+    ? `${r.data_hora.replace("T", " ")}${r.fonte ? " · " + r.fonte : ""}`
+    : "sem leitura em river_log.csv";
+  $("riverTrend").textContent = (r && r.tendencia) || "indisponível";
+  $("riverDelta").textContent = r && r.delta_m != null
+    ? `Δ ${r.delta_m >= 0 ? "+" : ""}${Number(r.delta_m).toFixed(2)} m (limiar ±0,05 m)`
+    : "exige ≥ 2 leituras em 24h";
+
+  const up = (r && r.upstream_rain) || {};
+  $("up24").textContent = up.available && up["24h_mm"] != null ? `${Number(up["24h_mm"]).toFixed(1)} mm` : "indisp.";
+  $("up72").textContent = up.available && up["72h_mm"] != null ? `${Number(up["72h_mm"]).toFixed(1)} mm` : "indisp.";
+  $("up7d").textContent = up.available && up["7d_mm"] != null ? `${Number(up["7d_mm"]).toFixed(1)} mm` : "indisp.";
+  if (up.source) {
+    $("riverNote").textContent = `${up.source}. Sem cota de inundação definida e sem previsão de hora de cheia.`;
+  }
+}
+
+async function loadCiiagro() {
+  try {
+    const resp = await fetch("ciiagro_hourly_log.csv", { cache: "no-store" });
+    if (!resp.ok) throw new Error("sem arquivo");
+    const txt = (await resp.text()).trim();
+    const lines = txt.split(/\r?\n/);
+    if (lines.length < 2) throw new Error("vazio");
+    const cols = lines[0].split(",");
+    const vals = lines[lines.length - 1].split(",");
+    const row = {};
+    cols.forEach((c, i) => row[c.trim()] = (vals[i] ?? "").trim());
+    $("ciTemp").textContent = row.temp_c ? `${Number(row.temp_c).toFixed(1)} °C` : "indisponível";
+    $("ciHum").textContent = row.umidade_pct ? `${Number(row.umidade_pct).toFixed(0)}%` : "indisponível";
+    $("ciRain").textContent = row.precip_mm ? `${Number(row.precip_mm).toFixed(1)} mm` : "indisponível";
+    $("ciTime").textContent = row.obs_time ? row.obs_time.replace("T", " ") + " BRT" : "—";
+    $("ciSamples").textContent = `leituras: ${row.n_leituras || "—"}`;
+    const ok = row.hora_completa === "sim";
+    $("ciComplete").textContent = ok ? "hora completa (3/3)" : "hora incompleta";
+    $("ciiagroPill").textContent = ok ? "hora completa" : "incompleta";
+    $("ciiagroPill").className = "pill " + (ok ? "ok" : "warn");
+  } catch (e) {
+    $("ciiagroPill").textContent = "sem coleta ainda";
+    $("ciiagroPill").className = "pill";
+  }
+}
+
+function renderLocations() {
+  const locs = Object.entries(LATEST);
+  if (!locs.length) return;
+  if (!SELECTED_LOC || !LATEST[SELECTED_LOC]) SELECTED_LOC = locs[0][0];
+
+  $("pointsSummary").innerHTML = locs.map(([id, L]) => {
+    const s = L.summary || {};
+    const conf = s.confidence || "—";
+    return `<div class="kv">
+      <div class="kv-lbl">${esc(s.name || id)}</div>
+      <div class="kv-val" style="font-size:13px">${s.temp_min != null ? fmtNum(s.temp_min.temperature_2m, 1) : "—"}–${s.temp_max != null ? fmtNum(s.temp_max.temperature_2m, 1) : "—"}°</div>
+      <div class="kv-note">conf.: ${esc(conf)}${s.ensemble_spread_c != null ? " (±" + s.ensemble_spread_c + "°C)" : ""}</div>
+    </div>`;
+  }).join("");
+
+  $("locCards").innerHTML = locs.map(([id, L]) => {
+    const s = L.summary || {};
+    const r0 = (L.rows || [])[0] || {};
+    const cond = WMO[r0.weather_code] || "—";
+    const tNow = r0.temperature_2m !== "" && r0.temperature_2m != null ? fmtNum(r0.temperature_2m, 1) + "°" : "—";
+    const items = [
+      ["Raio", s.lightning],
+      ["Enchente", s.flood],
+      ["Neblina", s.fog],
+      ["Temporal", s.risk_max ? { score: s.risk_max.storm_risk_score, label: s.risk_max.storm_risk_label } : null]
+    ];
+    return `<article class="panel">
+      <div class="loc-head">
+        <div>
+          <div class="loc-name">${esc(s.name || id)}</div>
+          <div class="loc-cond">${esc(cond)} · Conf. ensemble: <b>${esc(s.confidence || "indisponível")}</b></div>
+        </div>
+        <div class="loc-temp">${tNow}</div>
+      </div>
+      <div class="loc-kpis">
+        <div class="kv"><div class="kv-lbl">Tmin/Tmax</div><div class="kv-val" style="font-size:12.5px">${s.temp_min ? fmtNum(s.temp_min.temperature_2m,1) : "—"}–${s.temp_max ? fmtNum(s.temp_max.temperature_2m,1) : "—"}</div></div>
+        <div class="kv"><div class="kv-lbl">Ajustada</div><div class="kv-val" style="font-size:12.5px">${s.temp_adj_min ? fmtNum(s.temp_adj_min.temperature_2m,1) : "—"}–${s.temp_adj_max ? fmtNum(s.temp_adj_max.temperature_2m,1) : "—"}</div></div>
+        <div class="kv"><div class="kv-lbl">Chuva cal.</div><div class="kv-val" style="font-size:12.5px">${s.rain_cal_max ? fmtNum(s.rain_cal_max.precip_prob_calibrated,0)+"%" : "—"}</div></div>
+        <div class="kv"><div class="kv-lbl">Rajada máx</div><div class="kv-val" style="font-size:12.5px">${s.gust_max ? fmtNum(s.gust_max.wind_gusts_10m,0)+" km/h" : "—"}</div></div>
+      </div>
+      <div class="risk-list">
+        ${items.map(([lbl, obj]) => {
+          const sc = obj && obj.score != null && obj.score >= 0 ? obj.score : null;
+          const col = riskColor(sc);
+          return `<div class="risk-item">
+            <span>${lbl}</span>
+            <div class="risk-bar"><div class="risk-fill" style="width:${sc != null ? Math.min(100, sc) : 0}%;background:${col}"></div></div>
+            <span class="risk-score" style="color:${col}">${sc != null ? sc : "—"}</span>
+            <span class="risk-lbl" style="color:${col}">${esc(obj?.label || "indisp.")}</span>
+          </div>`;
+        }).join("")}
+      </div>
+      <div class="reasons">
+        ${s.lightning?.reason ? `<b>Raio:</b> ${esc(s.lightning.reason)}<br>` : ""}
+        ${s.flood ? `<b>Enchente:</b> 3h ${fmtNum(s.flood.precip_3h_mm,1)} mm · 24h ${fmtNum(s.flood.precip_24h_mm,1)} mm (${esc(s.flood.reason || "")})<br>` : ""}
+        ${s.fog?.reason ? `<b>Neblina:</b> ${esc(s.fog.reason)}` : ""}
+      </div>
+    </article>`;
+  }).join("");
+
+  const tabsHtml = locs.map(([id, L]) =>
+    `<button class="btn ${id === SELECTED_LOC ? "active" : ""}" onclick="selectLoc('${esc(id)}')">${esc(L.summary?.name || id)}</button>`
+  ).join("");
+  $("chartTabs").innerHTML = tabsHtml;
+  $("tableTabs").innerHTML = tabsHtml;
+
+  renderDetailTable();
+  drawMeteogram();
+  updateMap();
+}
+
+function selectLoc(id) {
+  SELECTED_LOC = id;
+  renderLocations();
+}
+
+function renderDetailTable() {
+  const rows = (LATEST[SELECTED_LOC]?.rows) || [];
+  const models = (STATUS && STATUS.models) || Object.keys(MODEL_COLORS);
+  $("detailBody").innerHTML = rows.map(r => {
+    const mt = models.map(m => parseFloat(r[`temp_${m}`])).filter(Number.isFinite);
+    const range = mt.length ? `${Math.min(...mt).toFixed(1)}–${Math.max(...mt).toFixed(1)}` : "—";
+    const dif = mt.length >= 2 ? (Math.max(...mt) - Math.min(...mt)).toFixed(1) : "—";
+    return `<tr>
+      <td>${esc((r.target_time || "").slice(11, 16))}</td>
+      <td>${fmtNum(r.temperature_2m, 1)}</td>
+      <td>${fmtNum(r.precipitation_probability, 0)}%</td>
+      <td>${fmtNum(r.precip_prob_calibrated, 0)}%</td>
+      <td>${fmtNum(r.wind_gusts_10m, 0)}</td>
+      <td>${fmtNum(r.relative_humidity_2m, 0)}%</td>
+      <td>${dif}</td>
+      <td>${fmtNum(r.cape, 0)}</td>
+      <td>${fmtNum(r.pressure_tendency_3h_hpa, 1)}</td>
+      <td>${fmtNum(r.lightning_risk_score, 0)}</td>
+      <td>${fmtNum(r.flood_risk_score, 0)}</td>
+      <td>${fmtNum(r.fog_risk_score, 0)}</td>
+      <td>${range}</td>
+    </tr>`;
+  }).join("");
+}
+
+function drawMeteogram() {
+  const cv = $("meteogram");
+  if (!cv) return;
+  const rows = (LATEST[SELECTED_LOC]?.rows) || [];
+  const ctx = cv.getContext("2d");
+  const W = cv.width, H = cv.height;
+  const padL = 46, padR = 44, padT = 18, padB = 34;
+  ctx.clearRect(0, 0, W, H);
+  if (!rows.length) return;
+
+  const dark = isDark();
+  const gridCol = dark ? "#1e2d45" : "#cbd5e1";
+  const txtCol = dark ? "#8ea1bc" : "#475569";
+  const models = (STATUS && STATUS.models) || Object.keys(MODEL_COLORS);
+
+  const allT = [];
+  rows.forEach(r => {
+    const e = parseFloat(r.temperature_2m);
+    if (Number.isFinite(e)) allT.push(e);
+    models.forEach(m => {
+      const v = parseFloat(r[`temp_${m}`]);
+      if (Number.isFinite(v)) allT.push(v);
+    });
+  });
+  if (!allT.length) return;
+  const lo = Math.floor(Math.min(...allT) - 1);
+  const hi = Math.ceil(Math.max(...allT) + 1);
+  const n = Math.max(rows.length - 1, 1);
+  const X = i => padL + (i / n) * (W - padL - padR);
+  const Yt = t => padT + (1 - (t - lo) / Math.max(1, hi - lo)) * (H - padT - padB);
+  const Yp = p => padT + (1 - Math.min(100, Math.max(0, p)) / 100) * (H - padT - padB);
+
+  // Horizontal grid + temperature labels
+  ctx.font = "11px ui-monospace, Menlo, monospace";
+  const step = hi - lo > 14 ? 4 : 2;
+  for (let t = lo; t <= hi; t += step) {
+    const y = Yt(t);
+    ctx.strokeStyle = gridCol;
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke();
+    ctx.fillStyle = txtCol;
+    ctx.textAlign = "right";
+    ctx.fillText(t + "°", padL - 6, y + 4);
+  }
+  // Rain probability axis (right)
+  ctx.textAlign = "left";
+  [0, 50, 100].forEach(p => {
+    ctx.fillStyle = dark ? "#38bdf888" : "#0284c788";
+    ctx.fillText(p + "%", W - padR + 6, Yp(p) + 4);
+  });
+
+  // Precipitation probability bars
+  const bw = Math.max(4, (W - padL - padR) / rows.length * 0.52);
+  rows.forEach((r, i) => {
+    const p = parseFloat(r.precip_prob_calibrated ?? r.precipitation_probability);
+    if (!Number.isFinite(p) || p <= 0) return;
+    const x = X(i) - bw / 2;
+    const y = Yp(p);
+    ctx.fillStyle = dark ? "rgba(56,189,248,0.18)" : "rgba(2,132,199,0.16)";
+    ctx.fillRect(x, y, bw, H - padB - y);
+  });
+
+  // Individual model spaghetti lines
+  models.forEach(m => {
+    const col = MODEL_COLORS[m] || "#94a3b8";
+    ctx.strokeStyle = col;
+    ctx.globalAlpha = 0.42;
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    let started = false;
+    rows.forEach((r, i) => {
+      const v = parseFloat(r[`temp_${m}`]);
+      if (!Number.isFinite(v)) { started = false; return; }
+      if (!started) { ctx.moveTo(X(i), Yt(v)); started = true; }
+      else ctx.lineTo(X(i), Yt(v));
+    });
+    ctx.stroke();
+  });
+  ctx.globalAlpha = 1;
+
+  // Bold ensemble line
+  ctx.strokeStyle = dark ? "#f8fafc" : "#0f172a";
+  ctx.lineWidth = 3;
+  ctx.lineJoin = "round";
+  ctx.beginPath();
+  let started = false;
+  rows.forEach((r, i) => {
+    const v = parseFloat(r.temperature_2m);
+    if (!Number.isFinite(v)) { started = false; return; }
+    if (!started) { ctx.moveTo(X(i), Yt(v)); started = true; }
+    else ctx.lineTo(X(i), Yt(v));
+  });
+  ctx.stroke();
+
+  // Time labels
+  ctx.fillStyle = txtCol;
+  ctx.textAlign = "center";
+  rows.forEach((r, i) => {
+    if (i % 3 === 0 || i === rows.length - 1) {
+      ctx.fillText((r.target_time || "").slice(11, 16), X(i), H - 12);
+    }
+  });
+
+  $("chartLegend").innerHTML =
+    `<span class="leg-item"><span class="leg-swatch" style="background:${dark ? "#f8fafc" : "#0f172a"};height:3px"></span>Ensemble</span>` +
+    models.map(m => `<span class="leg-item"><span class="leg-swatch" style="background:${MODEL_COLORS[m] || "#94a3b8"}"></span>${MODEL_SHORT[m] || m}</span>`).join("") +
+    `<span class="leg-item"><span class="leg-swatch" style="background:rgba(56,189,248,0.45);height:8px"></span>Prob. chuva cal.</span>`;
+}
+
+function updateMap() {
+  if (typeof L === "undefined") { $("mapFallback").classList.remove("hidden"); return; }
+  const locs = Object.keys(LATEST);
+  const pts = locs.map(id => COORDS_FALLBACK[id]).filter(Boolean);
+  if (!pts.length) return;
+  if (!MAP) {
+    MAP = L.map("map", { zoomControl: true }).setView(pts[0], 13);
+    TILE_LAYER = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      attribution: "&copy; OpenStreetMap"
+    }).addTo(MAP);
+    RISK_LAYER = L.layerGroup().addTo(MAP);
+  }
+  RISK_LAYER.clearLayers();
+  locs.forEach(id => {
+    const c = COORDS_FALLBACK[id];
+    if (!c) return;
+    const s = LATEST[id]?.summary || {};
+    const sc = s.risk_max?.storm_risk_score ?? 0;
+    const col = riskColor(sc);
+    L.circleMarker(c, { radius: 9, color: col, fillColor: col, fillOpacity: 0.45, weight: 2 })
+      .bindPopup(`<b>${esc(s.name || id)}</b><br>Risco temporal: ${sc} (${esc(s.risk_max?.storm_risk_label || "—")})<br>Raio: ${s.lightning?.score ?? "—"} · Enchente: ${s.flood?.score ?? "—"} · Neblina: ${s.fog?.score ?? "—"}`)
+      .addTo(RISK_LAYER);
+  });
+  if (pts.length >= 2) MAP.fitBounds(pts, { padding: [36, 36], maxZoom: 14 });
 }
 
 async function loadFromSnapshot() {
-  // Modo estatico (pagina publicada sem servidor): le last_snapshot.json
-  const resp = await fetch("last_snapshot.json");
+  const resp = await fetch("last_snapshot.json", { cache: "no-store" });
   if (!resp.ok) throw new Error("snapshot nao encontrado");
-  const snap = await resp.json();
-  STATUS = { level: snap.level || "N1", generated_at: snap.generated_at };
+  SNAP = await resp.json();
+  STATUS = {
+    level: SNAP.level || "N1",
+    generated_at: SNAP.generated_at,
+    degraded: !!SNAP.degraded,
+    failed_locations: SNAP.failed_locations || [],
+    models: SNAP.models || [],
+    weights: SNAP.weights || {},
+    model_mae_14d_temp: SNAP.model_mae_14d_temp || {},
+    model_usage: SNAP.model_usage || {},
+    calibration: SNAP.calibration || {},
+    river: SNAP.river || null
+  };
   LATEST = {};
-  for (const [loc, L] of Object.entries(snap.locations || {})) {
+  for (const [loc, L] of Object.entries(SNAP.locations || {})) {
     const h = L.hourly || {};
     const rows = (h.time || []).map((t, i) => ({
       target_time: t, temperature_2m: h.temp?.[i] ?? "", precipitation_probability: h.prob_raw?.[i] ?? "",
@@ -481,46 +832,60 @@ async function loadFromSnapshot() {
       temp_dew_spread_c: h.spread?.[i] ?? "", relative_humidity_2m: h.hum?.[i] ?? "", cloud_cover: h.cloud?.[i] ?? "",
       cape: h.cape?.[i] ?? "", pressure_tendency_3h_hpa: h.tend?.[i] ?? "", precipitation: h.precip?.[i] ?? "",
       lightning_risk_score: h.raio?.[i] ?? "", flood_risk_score: h.ench?.[i] ?? "", fog_risk_score: h.nebl?.[i] ?? "",
-      temp_ecmwf_ifs025: h.t_ecmwf?.[i] ?? "", temp_gfs_seamless: h.t_gfs?.[i] ?? "", temp_icon_seamless: h.t_icon?.[i] ?? "",
-      weather_code: i === 0 ? (L.weather_code ?? "") : "" }));
+      weather_code: i === 0 ? (L.weather_code ?? "") : ""
+    }));
     rows.forEach((r, i) => { for (const [m, arr] of Object.entries(h.model_temps || {})) r[`temp_${m}`] = arr[i] ?? ""; });
     const extremum = (arr, key, max) => {
       let best = null;
       (arr || []).forEach((v, i) => { if (v !== null && v !== "" && (best === null || (max ? v > arr[best] : v < arr[best]))) best = i; });
       return best === null ? null : { [key]: arr[best], target_time: h.time[best] };
     };
-    LATEST[loc] = { run_timestamp: snap.generated_at, rows, summary: {
-      temp_min: extremum(h.temp, "temperature_2m", false), temp_max: extremum(h.temp, "temperature_2m", true),
-      temp_adj_min: L.temp_adj_min != null ? { temperature_2m: L.temp_adj_min } : null,
-      temp_adj_max: L.temp_adj_max != null ? { temperature_2m: L.temp_adj_max } : null,
-      confidence: L.confidence, ensemble_spread_c: L.ensemble_spread_c,
-      gust_max: extremum(h.gust, "wind_gusts_10m", true), precip_prob_max: extremum(h.prob_raw, "precipitation_probability", true),
-      rain_cal_max: extremum(h.prob_cal, "precip_prob_calibrated", true),
-      lightning: L.lightning, flood: L.flood, fog: L.fog,
-      risk_max: L.storm_risk ? { storm_risk_score: L.storm_risk.score, storm_risk_label: L.storm_risk.label,
-                                 target_time: (snap.generated_at || "").slice(0, 11) + (L.storm_risk.time || "00:00") } : null } };
+    LATEST[loc] = {
+      run_timestamp: SNAP.generated_at, rows,
+      summary: {
+        name: L.name || loc,
+        temp_min: extremum(h.temp, "temperature_2m", false),
+        temp_max: extremum(h.temp, "temperature_2m", true),
+        temp_adj_min: L.temp_adj_min != null ? { temperature_2m: L.temp_adj_min } : null,
+        temp_adj_max: L.temp_adj_max != null ? { temperature_2m: L.temp_adj_max } : null,
+        confidence: L.confidence, ensemble_spread_c: L.ensemble_spread_c,
+        gust_max: extremum(h.gust, "wind_gusts_10m", true),
+        precip_prob_max: extremum(h.prob_raw, "precipitation_probability", true),
+        rain_cal_max: extremum(h.prob_cal, "precip_prob_calibrated", true),
+        lightning: L.lightning, flood: L.flood, fog: L.fog,
+        risk_max: L.storm_risk ? { storm_risk_score: L.storm_risk.score, storm_risk_label: L.storm_risk.label } : null
+      }
+    };
   }
   $("loadErr").classList.add("hidden");
-  $("apiDot").className = "dot"; $("apiTxt").textContent = "Snapshot público · " + (snap.generated_at || "").replace("T", " ");
-  renderSite(); renderStatus();
+  $("apiDot").className = "dot" + (STATUS.degraded ? " warn" : "");
+  $("apiTxt").textContent = "Snapshot · " + (SNAP.generated_at || "").replace("T", " ");
+  renderStatus(); renderLocations();
 }
+
 async function loadAll() {
+  loadCiiagro();
   try {
-    const [st, latest] = await Promise.all([
-      fetch("/api/v1/status").then(r => r.json()),
-      fetch("/api/v1/forecasts/latest").then(r => r.json())]);
-    STATUS = st; LATEST = latest.data || {};
-    $("loadErr").classList.add("hidden");
-    $("apiDot").className = "dot"; $("apiTxt").textContent = "API v" + (st.api_version || "?") + " ativa";
-    renderSite(); renderStatus();
+    await loadFromSnapshot();
   } catch (e) {
-    try { await loadFromSnapshot(); }
-    catch (e2) {
+    try {
+      const [st, latest] = await Promise.all([
+        fetch("/api/v1/status").then(r => r.json()),
+        fetch("/api/v1/forecasts/latest").then(r => r.json())
+      ]);
+      STATUS = st; LATEST = latest.data || {};
+      $("loadErr").classList.add("hidden");
+      $("apiDot").className = "dot" + (STATUS.degraded ? " warn" : "");
+      $("apiTxt").textContent = "API v" + (st.api_version || "1") + " ativa";
+      renderStatus(); renderLocations();
+    } catch (e2) {
       $("loadErr").classList.remove("hidden");
-      $("apiDot").className = "dot off"; $("apiTxt").textContent = "sem dados";
+      $("apiDot").className = "dot off";
+      $("apiTxt").textContent = "sem dados";
     }
   }
 }
+
 try { const salvo = localStorage.getItem("itape-theme"); if (salvo) applyTheme(salvo); } catch (e) {}
 loadAll();
 </script>
