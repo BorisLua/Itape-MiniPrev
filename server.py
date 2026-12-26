@@ -85,7 +85,15 @@ def latest_forecasts():
             return fn(vals, key=lambda r: float(r[key])) if vals else None
         summ = {"temp_min": extremum("temperature_2m", min), "temp_max": extremum("temperature_2m", max),
                 "gust_max": extremum("wind_gusts_10m", max), "precip_prob_max": extremum("precipitation_probability", max),
+                "rain_cal_max": extremum("precip_prob_calibrated", max),
+                "lightning_max": extremum("lightning_risk_score", max),
+                "flood_max": extremum("flood_risk_score", max),
+                "fog_max": extremum("fog_risk_score", max),
                 "risk_max": extremum("storm_risk_score", max)}
+        snap_loc = (load_json("last_snapshot.json") or {}).get("locations", {}).get(loc) or {}
+        if snap_loc.get("temp_adj_min") is not None:
+            summ["temp_adj_min"] = {"temperature_2m": snap_loc["temp_adj_min"]}
+            summ["temp_adj_max"] = {"temperature_2m": snap_loc["temp_adj_max"]}
         out[loc] = {"run_timestamp": run, "count": len(sel), "rows": sel, "summary": summ}
     return out
 

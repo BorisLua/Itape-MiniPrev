@@ -576,7 +576,10 @@ def process(loc_id, cfg, run_hour, writer, bias_combo=None, model=None,
         if summ["code"] is None:
             summ["code"], summ["code_t"] = v["weather_code"], t_iso[11:16]
         summ["hourly"].append([t_iso, v["temperature_2m"], v["precipitation_probability"],
-                               rain_cal_value, v["wind_gusts_10m"], score])
+                               rain_cal_value, v["wind_gusts_10m"], score,
+                               spread, v["relative_humidity_2m"], v["cloud_cover"], v["cape"],
+                               tend, v["precipitation"], lk_s, fl_s, fg_s,
+                               model_temps[0], model_temps[1], model_temps[2]])
     return summ
 
 
@@ -612,7 +615,13 @@ def save_snapshot(summaries, run_hour, weights, maes, calib):
             "weather_code": s["code"],
             "hourly": {"time": [h[0] for h in hh], "temp": [r3(h[1]) for h in hh],
                        "prob_raw": [r3(h[2]) for h in hh], "prob_cal": [r3(h[3]) for h in hh],
-                       "gust": [r3(h[4]) for h in hh], "risk_score": [h[5] for h in hh]},
+                       "gust": [r3(h[4]) for h in hh], "risk_score": [h[5] for h in hh],
+                       "spread": [r3(h[6]) for h in hh], "hum": [r3(h[7]) for h in hh],
+                       "cloud": [r3(h[8]) for h in hh], "cape": [r3(h[9]) for h in hh],
+                       "tend": [r3(h[10]) for h in hh], "precip": [r3(h[11]) for h in hh],
+                       "raio": [h[12] for h in hh], "ench": [h[13] for h in hh], "nebl": [h[14] for h in hh],
+                       "t_ecmwf": [r3(h[15]) for h in hh], "t_gfs": [r3(h[16]) for h in hh],
+                       "t_icon": [r3(h[17]) for h in hh]},
         }
     level = "N3" if any(s["lvl_temp"] == "N3" for s in summaries.values()) else \
         "N2" if any(s["adj_used"] for s in summaries.values()) else "N1"
@@ -625,7 +634,7 @@ def save_snapshot(summaries, run_hour, weights, maes, calib):
             "locations": locs}
     tmp = SNAPSHOT_PATH.with_suffix(".tmp")
     with tmp.open("w", encoding="utf-8") as f:
-        json.dump(snap, f, ensure_ascii=False, indent=1)
+        json.dump(snap, f, ensure_ascii=False, separators=(",", ":"))   # compacto (< 10 KB)
     tmp.replace(SNAPSHOT_PATH)
     docs_dir = Path(__file__).parent / "docs"   # pasta publicavel (GitHub Pages)
     docs_dir.mkdir(exist_ok=True)

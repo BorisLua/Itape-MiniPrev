@@ -192,6 +192,23 @@
       </div>
     </div>
 
+    <div class="grid2" style="margin-top:16px">
+      <div class="card">
+        <h2>Centro — detalhe hora a hora</h2>
+        <p class="muted" style="margin:4px 0 8px">Ensemble (temp. do blend + modelos), chuva crua/calibrada e índices locais.</p>
+        <div class="scroll" style="overflow-x:auto"><table style="font-size:.82rem;white-space:nowrap">
+          <thead><tr><th>Hora</th><th>Temp</th><th>Chuva crua</th><th>Chuva cal.</th><th>Rajada</th><th>Umid.</th><th>Spread</th><th>CAPE</th><th>Tend. pressão</th><th>Raio</th><th>Enchente</th><th>Neblina</th><th>T ECMWF</th><th>T GFS</th><th>T ICON</th></tr></thead>
+          <tbody id="detailCentro"></tbody></table></div>
+      </div>
+      <div class="card">
+        <h2>Vila Rio Branco — detalhe hora a hora</h2>
+        <p class="muted" style="margin:4px 0 8px">Ensemble (temp. do blend + modelos), chuva crua/calibrada e índices locais.</p>
+        <div class="scroll" style="overflow-x:auto"><table style="font-size:.82rem;white-space:nowrap">
+          <thead><tr><th>Hora</th><th>Temp</th><th>Chuva crua</th><th>Chuva cal.</th><th>Rajada</th><th>Umid.</th><th>Spread</th><th>CAPE</th><th>Tend. pressão</th><th>Raio</th><th>Enchente</th><th>Neblina</th><th>T ECMWF</th><th>T GFS</th><th>T ICON</th></tr></thead>
+          <tbody id="detailVila"></tbody></table></div>
+      </div>
+    </div>
+
     <h2 style="margin:22px 0 4px">Como o modelo ajusta a previsão — os três níveis</h2>
     <p class="muted" style="max-width:820px">A previsão sempre começa no modelo meteorológico mundial. Depois, aplicamos
       camadas locais de correção — sempre com fallback: se o nível mais alto não estiver disponível, vale o anterior.</p>
@@ -335,22 +352,43 @@ function show(v) {
 }
 function riskBadge(label) { return label ? `<span class="risk risk-${esc(label)}">${esc(label)}</span>` : "—"; }
 
+function levelOf(score) { score = Number(score); return score < 25 ? "Baixo" : score < 50 ? "Atenção" : score < 75 ? "Alto" : "Crítico"; }
 function renderSite() {
   $("locCards").innerHTML = Object.entries(LATEST).map(([loc, pack]) => {
     const rows = pack.rows || [], s = pack.summary || {}, first = rows[0] || {};
-    const cell = (r, k) => r && r[k] !== "" && r[k] != null ? r[k] : "—";
-    const at = r => r ? " às " + r.target_time.slice(11, 16) : "";
+    const at = r => r && r.target_time ? " às " + String(r.target_time).slice(11, 16) : "";
+    const peak = key => rows.reduce((b, r) => { const v = parseFloat(r[key]); return Number.isFinite(v) && (!b || v > parseFloat(b[key])) ? r : b; }, null);
+    const lk = peak("lightning_risk_score"), fl = peak("flood_risk_score"), fg = peak("fog_risk_score"), pc = peak("precip_prob_calibrated");
+    const D = {
+      raio: s.lightning || (lk ? { score: lk.lightning_risk_score, label: lk.lightning_risk_label, peak_time: (lk.target_time || "").slice(11, 16), reason: lk.lightning_reason } : null),
+      ench: s.flood || (fl ? { score: fl.flood_risk_score, label: fl.flood_risk_label, peak_time: (fl.target_time || "").slice(11, 16), precip_3h_mm: fl.flood_precip_3h_mm, precip_24h_mm: fl.flood_precip_24h_mm, reason: fl.flood_reason } : null),
+      nebl: s.fog || (fg ? { score: fg.fog_risk_score, label: fg.fog_risk_label, peak_time: (fg.target_time || "").slice(11, 16), reason: fg.fog_reason } : null)};
+    const spreads = rows.map(r => parseFloat(r.ensemble_temp_spread_c)).filter(Number.isFinite);
+    const spreadMean = s.ensemble_spread_c ?? (spreads.length ? spreads.reduce((a, b) => a + b, 0) / spreads.length : null);
+    const conf = s.confidence || (spreadMean === null ? "—" : spreadMean <= 0.8 ? "Alta" : spreadMean <= 1.8 ? "Média" : "Baixa");
+    const riskRow = (icon, nome, d) => d ? `<div class="mrow"><span><span class="micon">${icon}</span>${nome}</span><b>${d.score} · ${riskBadge(d.label)}${d.peak_time ? " às " + d.peak_time : ""}</b></div>` : "";
+    const adjRow = s.temp_adj_min ? `<div class="mrow"><span><span class="micon">${ICON.thermo}</span>Temperatura ajustada</span><b>${f1(s.temp_adj_min.temperature_2m)} – ${f1(s.temp_adj_max.temperature_2m)} °C</b></div>` : "";
     return `<article class="card">
       <div class="loc-head"><span class="loc-name">${esc(NAMES[loc] || loc)}</span>
         <span class="muted">${esc(WMO[first.weather_code] || "—")}</span></div>
-      <div class="big-temp">${f1(first.temperature_2m)}<span style="font-size:1.3rem;color:var(--muted)"> °C</span></div>
-      <div class="muted">Previsão para ${esc((first.target_time || "").slice(0, 16).replace("T", " às "))} · coleta ${esc((pack.run_timestamp || "").replace("T", " "))}</div>
+      <div class="big-temp">${f1(first.temperature_2m)}<span> °C</span></div>
+      <div class="muted">Ensemble · previsão para ${esc((first.target_time || "").slice(0, 16).replace("T", " às "))} · coleta ${esc((pack.run_timestamp || "").replace("T", " "))}</div>
       <div class="metrics">
         <div class="mrow"><span><span class="micon">${ICON.thermo}</span>Temperatura (24h)</span><b>${f1(s.temp_min?.temperature_2m)} – ${f1(s.temp_max?.temperature_2m)} °C</b></div>
+        ${adjRow}
+        <div class="mrow"><span><span class="micon">${ICON.wind}</span>Confiança do ensemble</span><b>${conf}${spreadMean !== null ? " · spread " + f1(spreadMean) + " °C" : ""}</b></div>
         <div class="mrow"><span><span class="micon">${ICON.wind}</span>Rajada máxima</span><b>${f1(s.gust_max?.wind_gusts_10m)} km/h${at(s.gust_max)}</b></div>
-        <div class="mrow"><span><span class="micon">${ICON.drop}</span>Probabilidade de chuva</span><b>${f1(s.precip_prob_max?.precipitation_probability)}%${at(s.precip_prob_max)}</b></div>
+        <div class="mrow"><span><span class="micon">${ICON.drop}</span>Chuva crua → calibrada</span><b>${f1(s.precip_prob_max?.precipitation_probability)}% → ${f1(pc?.precip_prob_calibrated ?? s.rain_cal_max?.precip_prob_calibrated ?? s.precip_prob_max?.precipitation_probability)}%${at(pc)}</b></div>
         <div class="mrow"><span><span class="micon">${ICON.bolt}</span>Risco de temporal</span><b>${s.risk_max ? s.risk_max.storm_risk_score + " · " : ""}${riskBadge(s.risk_max?.storm_risk_label)}${at(s.risk_max)}</b></div>
-      </div></article>`;
+        ${riskRow(ICON.bolt, "Risco de raio", D.raio)}
+        ${riskRow(ICON.drop, "Risco de enchente", D.ench)}
+        ${riskRow(ICON.wind, "Risco de neblina", D.nebl)}
+      </div>
+      <p class="muted" style="margin-top:8px;font-size:.8rem">
+        ${D.raio ? "Raio: " + esc(D.raio.reason || "") + "<br>" : ""}
+        ${D.ench ? "Enchente: acum. 3h " + f1(D.ench.precip_3h_mm) + " mm · 24h " + f1(D.ench.precip_24h_mm) + " mm (" + esc(D.ench.reason || "") + ")<br>" : ""}
+        ${D.nebl ? "Neblina: " + esc(D.nebl.reason || "") : ""}</p>
+    </article>`;
   }).join("") || '<div class="card"><p class="muted">Nenhuma previsão coletada ainda. Execute o forecaster para gerar a primeira coleta.</p></div>';
 
   const hours = [...new Set(Object.values(LATEST).flatMap(p => (p.rows || []).map(r => r.target_time)))].sort();
@@ -358,6 +396,14 @@ function renderSite() {
   const cell = r => r ? f1(r.temperature_2m) + " °C" : "—", rain = r => r ? f1(r.precipitation_probability) + "%" : "—";
   $("hourlyBody").innerHTML = hours.map(t =>
     `<tr><td>${t.slice(11, 16)}</td><td>${cell(at("centro", t))}</td><td>${rain(at("centro", t))}</td><td>${cell(at("vila_rio_branco", t))}</td><td>${rain(at("vila_rio_branco", t))}</td></tr>`).join("");
+  const num = (v, d = 0) => v === "" || v == null || !Number.isFinite(+v) ? "—" : (+v).toFixed(d);
+  const detail = rows => rows.map(r => `<tr><td>${(r.target_time || "").slice(11, 16)}</td><td>${num(r.temperature_2m, 1)}</td>` +
+    `<td>${num(r.precipitation_probability)}%</td><td>${num(r.precip_prob_calibrated)}%</td><td>${num(r.wind_gusts_10m)}</td>` +
+    `<td>${num(r.relative_humidity_2m)}%</td><td>${num(r.temp_dew_spread_c, 1)}</td><td>${num(r.cape)}</td>` +
+    `<td>${num(r.pressure_tendency_3h_hpa, 1)}</td><td>${num(r.lightning_risk_score)}</td><td>${num(r.flood_risk_score)}</td><td>${num(r.fog_risk_score)}</td>` +
+    `<td>${num(r.temp_ecmwf_ifs025, 1)}</td><td>${num(r.temp_gfs_seamless, 1)}</td><td>${num(r.temp_icon_seamless, 1)}</td></tr>`).join("");
+  if ($("detailCentro")) $("detailCentro").innerHTML = detail(LATEST.centro?.rows || []);
+  if ($("detailVila")) $("detailVila").innerHTML = detail(LATEST.vila_rio_branco?.rows || []);
   drawChart(); updateMap();
 }
 function drawChart() {
@@ -405,7 +451,11 @@ async function loadFromSnapshot() {
     const h = L.hourly || {};
     const rows = (h.time || []).map((t, i) => ({
       target_time: t, temperature_2m: h.temp?.[i] ?? "", precipitation_probability: h.prob_raw?.[i] ?? "",
-      wind_gusts_10m: h.gust?.[i] ?? "", storm_risk_score: h.risk_score?.[i] ?? "",
+      precip_prob_calibrated: h.prob_cal?.[i] ?? "", wind_gusts_10m: h.gust?.[i] ?? "", storm_risk_score: h.risk_score?.[i] ?? "",
+      temp_dew_spread_c: h.spread?.[i] ?? "", relative_humidity_2m: h.hum?.[i] ?? "", cloud_cover: h.cloud?.[i] ?? "",
+      cape: h.cape?.[i] ?? "", pressure_tendency_3h_hpa: h.tend?.[i] ?? "", precipitation: h.precip?.[i] ?? "",
+      lightning_risk_score: h.raio?.[i] ?? "", flood_risk_score: h.ench?.[i] ?? "", fog_risk_score: h.nebl?.[i] ?? "",
+      temp_ecmwf_ifs025: h.t_ecmwf?.[i] ?? "", temp_gfs_seamless: h.t_gfs?.[i] ?? "", temp_icon_seamless: h.t_icon?.[i] ?? "",
       weather_code: i === 0 ? (L.weather_code ?? "") : "" }));
     const extremum = (arr, key, max) => {
       let best = null;
@@ -414,7 +464,12 @@ async function loadFromSnapshot() {
     };
     LATEST[loc] = { run_timestamp: snap.generated_at, rows, summary: {
       temp_min: extremum(h.temp, "temperature_2m", false), temp_max: extremum(h.temp, "temperature_2m", true),
+      temp_adj_min: L.temp_adj_min != null ? { temperature_2m: L.temp_adj_min } : null,
+      temp_adj_max: L.temp_adj_max != null ? { temperature_2m: L.temp_adj_max } : null,
+      confidence: L.confidence, ensemble_spread_c: L.ensemble_spread_c,
       gust_max: extremum(h.gust, "wind_gusts_10m", true), precip_prob_max: extremum(h.prob_raw, "precipitation_probability", true),
+      rain_cal_max: extremum(h.prob_cal, "precip_prob_calibrated", true),
+      lightning: L.lightning, flood: L.flood, fog: L.fog,
       risk_max: L.storm_risk ? { storm_risk_score: L.storm_risk.score, storm_risk_label: L.storm_risk.label,
                                  target_time: (snap.generated_at || "").slice(0, 11) + (L.storm_risk.time || "00:00") } : null } };
   }
