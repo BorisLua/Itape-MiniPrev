@@ -234,12 +234,93 @@
     <b>Não foi possível carregar os dados da previsão agora.</b> Verifique se <code>last_snapshot.json</code> ou a API local está disponível.
   </div>
 
-  <!-- Telemetria do modelo -->
+  <!-- ===== TOPO: INFORMAÇÕES PARA A POPULAÇÃO ===== -->
+  <section class="panel" style="background:linear-gradient(135deg,var(--card),var(--card2))">
+    <div class="panel-hd" style="margin-bottom:8px">
+      <span class="panel-title">Resumo para a população · Próximas 24h</span>
+      <span id="nowTxt" class="panel-sub">—</span>
+    </div>
+    <p id="civilSummary" style="font-size:15px;font-weight:600;line-height:1.45">
+      Carregando previsão de Itapetininga…
+    </p>
+    <p class="muted" style="font-size:11.5px;margin-top:4px">
+      Linguagem simples no topo · Dados técnicos de modelo e meteorologia logo abaixo.
+    </p>
+  </section>
+
+  <!-- Cards por bairro (resumo claro) -->
+  <section id="locCards" class="cards"></section>
+
+  <!-- Rio Itapetininga (resumo cidadão) + Mapa de Risco -->
+  <section class="dual">
+    <div class="panel" id="riverCard">
+      <div class="panel-hd">
+        <span class="panel-title">Rio Itapetininga</span>
+        <span id="riverStatusPill" class="pill warn">nível indisponível</span>
+      </div>
+      <div class="kv-grid">
+        <div class="kv">
+          <div class="kv-lbl">Último Nível</div>
+          <div id="riverLevel" class="kv-val">nível indisponível</div>
+          <div id="riverWhen" class="kv-note">sem leitura</div>
+        </div>
+        <div class="kv">
+          <div class="kv-lbl">Tendência (24h)</div>
+          <div id="riverTrend" class="kv-val">indisponível</div>
+          <div id="riverDelta" class="kv-note">exige ≥ 2 leituras em 24h</div>
+        </div>
+      </div>
+      <div style="margin-top:9px;padding-top:8px;border-top:1px dashed var(--line)">
+        <div class="kv-lbl" style="margin-bottom:5px">Chuva rio acima — Pilar do Sul (ponto de referência, estimativa de modelo)</div>
+        <div class="kv-grid" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+          <div class="kv"><div class="kv-lbl">24h</div><div id="up24" class="kv-val">—</div></div>
+          <div class="kv"><div class="kv-lbl">72h</div><div id="up72" class="kv-val">—</div></div>
+          <div class="kv"><div class="kv-lbl">7 dias</div><div id="up7d" class="kv-val">—</div></div>
+        </div>
+        <p id="riverNote" class="muted" style="font-size:11px;margin-top:6px">
+          Sem cota de inundação definida e sem previsão de hora de cheia. Pilar do Sul é ponto de referência, não a bacia inteira.
+        </p>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-hd">
+        <span class="panel-title">Mapa de Risco</span>
+        <span class="panel-sub">Itapetininga/SP</span>
+      </div>
+      <div id="map"></div>
+      <p id="mapFallback" class="muted hidden" style="font-size:11px;margin-top:6px">
+        Mapa interativo indisponível offline.
+      </p>
+    </div>
+  </section>
+
+  <!-- ===== BAIXO: ÁREA TÉCNICA / METEOROLOGIA ===== -->
+  <div style="display:flex;align-items:center;gap:10px;margin-top:10px">
+    <div style="height:1px;background:var(--line);flex:1"></div>
+    <span class="panel-title" style="color:var(--accent)">Área Técnica · Meteorologia e Modelos</span>
+    <div style="height:1px;background:var(--line);flex:1"></div>
+  </div>
+
+  <!-- Meteograma multi-modelo -->
+  <section class="panel">
+    <div class="panel-hd">
+      <div>
+        <span class="panel-title">Meteograma Multi-Modelo (24h)</span>
+        <span class="panel-sub" style="margin-left:8px">spaghetti de temperatura + prob. chuva cal.</span>
+      </div>
+      <div id="chartTabs" class="tabs"></div>
+    </div>
+    <canvas id="meteogram" width="900" height="320"></canvas>
+    <div id="chartLegend" class="legend"></div>
+  </section>
+
+  <!-- Telemetria do modelo + Pesos + Pontos -->
   <section class="telemetry">
     <div class="panel">
       <div class="panel-hd">
         <span class="panel-title">Status da Corrida</span>
-        <span id="nowTxt" class="panel-sub">—</span>
+        <span class="panel-sub">fallback N3 → N2 → cru</span>
       </div>
       <div class="kv-grid">
         <div class="kv">
@@ -282,98 +363,37 @@
     </div>
   </section>
 
-  <!-- Cards por bairro -->
-  <section id="locCards" class="cards"></section>
-
-  <!-- Rio Itapetininga + Estação CIIAGRO -->
-  <section class="dual">
-    <div class="panel" id="riverCard">
-      <div class="panel-hd">
-        <span class="panel-title">Rio Itapetininga</span>
-        <span id="riverStatusPill" class="pill warn">nível indisponível</span>
+  <!-- Estação local CIIAGRO -->
+  <section class="panel" id="ciiagroCard">
+    <div class="panel-hd">
+      <span class="panel-title">Estação Local — CIIAGRO (id=29)</span>
+      <span id="ciiagroPill" class="pill">indisponível</span>
+    </div>
+    <div class="kv-grid" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr))">
+      <div class="kv">
+        <div class="kv-lbl">Temperatura (média hora)</div>
+        <div id="ciTemp" class="kv-val">—</div>
+        <div id="ciTime" class="kv-note">sem leitura</div>
       </div>
-      <div class="kv-grid">
-        <div class="kv">
-          <div class="kv-lbl">Último Nível</div>
-          <div id="riverLevel" class="kv-val">nível indisponível</div>
-          <div id="riverWhen" class="kv-note">sem leitura</div>
-        </div>
-        <div class="kv">
-          <div class="kv-lbl">Tendência (24h)</div>
-          <div id="riverTrend" class="kv-val">indisponível</div>
-          <div id="riverDelta" class="kv-note">exige ≥ 2 leituras em 24h</div>
-        </div>
+      <div class="kv">
+        <div class="kv-lbl">Umidade (média hora)</div>
+        <div id="ciHum" class="kv-val">—</div>
+        <div id="ciSamples" class="kv-note">leituras: —</div>
       </div>
-      <div style="margin-top:9px;padding-top:8px;border-top:1px dashed var(--line)">
-        <div class="kv-lbl" style="margin-bottom:5px">Chuva rio acima — Pilar do Sul (ponto de referência, estimativa de modelo)</div>
-        <div class="kv-grid" style="grid-template-columns:repeat(3,minmax(0,1fr))">
-          <div class="kv"><div class="kv-lbl">24h</div><div id="up24" class="kv-val">—</div></div>
-          <div class="kv"><div class="kv-lbl">72h</div><div id="up72" class="kv-val">—</div></div>
-          <div class="kv"><div class="kv-lbl">7 dias</div><div id="up7d" class="kv-val">—</div></div>
-        </div>
-        <p id="riverNote" class="muted" style="font-size:11px;margin-top:6px">
-          Sem cota de inundação definida e sem previsão de hora de cheia. Pilar do Sul é ponto de referência, não a bacia inteira.
-        </p>
+      <div class="kv">
+        <div class="kv-lbl">Chuva na hora (soma)</div>
+        <div id="ciRain" class="kv-val">—</div>
+        <div id="ciComplete" class="kv-note">hora completa: —</div>
+      </div>
+      <div class="kv">
+        <div class="kv-lbl">Fonte</div>
+        <div class="kv-val" style="font-size:12px">Medido</div>
+        <div class="kv-note">Janela do Fruticultor · UTC-3 local</div>
       </div>
     </div>
-
-    <div class="panel" id="ciiagroCard">
-      <div class="panel-hd">
-        <span class="panel-title">Estação Local — CIIAGRO (id=29)</span>
-        <span id="ciiagroPill" class="pill">indisponível</span>
-      </div>
-      <div class="kv-grid">
-        <div class="kv">
-          <div class="kv-lbl">Temperatura (média hora)</div>
-          <div id="ciTemp" class="kv-val">—</div>
-          <div id="ciTime" class="kv-note">sem leitura</div>
-        </div>
-        <div class="kv">
-          <div class="kv-lbl">Umidade (média hora)</div>
-          <div id="ciHum" class="kv-val">—</div>
-          <div id="ciSamples" class="kv-note">leituras: —</div>
-        </div>
-        <div class="kv">
-          <div class="kv-lbl">Chuva na hora (soma)</div>
-          <div id="ciRain" class="kv-val">—</div>
-          <div id="ciComplete" class="kv-note">hora completa: —</div>
-        </div>
-        <div class="kv">
-          <div class="kv-lbl">Fonte</div>
-          <div class="kv-val" style="font-size:12px">Medido</div>
-          <div class="kv-note">Janela do Fruticultor · UTC-3 local</div>
-        </div>
-      </div>
-      <p class="muted" style="font-size:11px;margin-top:7px">
-        Coleta separada a cada 3h (<code>ciiagro_hourly_log.csv</code>). A página identifica <i>Estação:Itapetininga</i>; o código <code>V0390</code> não é exibido nela.
-      </p>
-    </div>
-  </section>
-
-  <!-- Meteograma multi-modelo + Mapa -->
-  <section class="viz">
-    <div class="panel">
-      <div class="panel-hd">
-        <div>
-          <span class="panel-title">Meteograma Multi-Modelo (24h)</span>
-          <span class="panel-sub" style="margin-left:8px">spaghetti de temperatura + prob. chuva</span>
-        </div>
-        <div id="chartTabs" class="tabs"></div>
-      </div>
-      <canvas id="meteogram" width="900" height="320"></canvas>
-      <div id="chartLegend" class="legend"></div>
-    </div>
-
-    <div class="panel">
-      <div class="panel-hd">
-        <span class="panel-title">Mapa de Risco</span>
-        <span class="panel-sub">Itapetininga/SP</span>
-      </div>
-      <div id="map"></div>
-      <p id="mapFallback" class="muted hidden" style="font-size:11px;margin-top:6px">
-        Mapa interativo indisponível offline.
-      </p>
-    </div>
+    <p class="muted" style="font-size:11px;margin-top:7px">
+      Coleta separada a cada 3h (<code>ciiagro_hourly_log.csv</code>). A página identifica <i>Estação:Itapetininga</i>; o código <code>V0390</code> não é exibido nela.
+    </p>
   </section>
 
   <!-- Tabela detalhada hora a hora -->
@@ -414,7 +434,8 @@
   <b>Créditos de dados:</b>
   previsão meteorológica por <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> ·
   observações locais por <a href="http://www.ciiagro.org.br/janeladofruticultor/estacao.php?id=29" target="_blank" rel="noopener">CIIAGRO / Janela do Fruticultor</a> (IAC / CTH-DAEE) ·
-  mapas por <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> / <a href="https://leafletjs.com/" target="_blank" rel="noopener">Leaflet</a>.<br>
+  mapas por <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> / <a href="https://leafletjs.com/" target="_blank" rel="noopener">Leaflet</a> ·
+  <a href="api/v1/index.json" target="_blank" rel="noopener">API pública (JSON)</a>.<br>
   Experimental, não é alerta oficial. Defesa Civil 199, Bombeiros 193.
 </footer>
 
@@ -575,6 +596,21 @@ function renderLocations() {
   const locs = Object.entries(LATEST);
   if (!locs.length) return;
   if (!SELECTED_LOC || !LATEST[SELECTED_LOC]) SELECTED_LOC = locs[0][0];
+
+  const maxProb = Math.max(...locs.map(([, L]) => L.summary?.rain_cal_max?.precip_prob_calibrated ?? L.summary?.precip_prob_max?.precipitation_probability ?? -1));
+  const maxGust = Math.max(...locs.map(([, L]) => L.summary?.gust_max?.wind_gusts_10m ?? -1));
+  const tMinAll = Math.min(...locs.map(([, L]) => L.summary?.temp_min?.temperature_2m ?? Infinity));
+  const tMaxAll = Math.max(...locs.map(([, L]) => L.summary?.temp_max?.temperature_2m ?? -Infinity));
+  const maxRisk = locs.reduce((acc, [, L]) => {
+    const sc = L.summary?.risk_max?.storm_risk_score ?? -1;
+    return sc > acc.score ? { score: sc, label: L.summary?.risk_max?.storm_risk_label || "indisponível" } : acc;
+  }, { score: -1, label: "indisponível" });
+  const tempTxt = Number.isFinite(tMinAll) && Number.isFinite(tMaxAll) ? `${tMinAll.toFixed(0)}°C a ${tMaxAll.toFixed(0)}°C` : "temperatura indisponível";
+  const rainTxt = maxProb >= 0 ? `chance máxima de chuva ${maxProb.toFixed(0)}%` : "chuva indisponível";
+  const gustTxt = maxGust >= 0 ? `rajadas de até ${maxGust.toFixed(0)} km/h` : "rajada indisponível";
+  const riskTxt = maxRisk.score >= 0 ? `maior risco: ${maxRisk.label}` : "risco indisponível";
+  const elCivil = $("civilSummary");
+  if (elCivil) elCivil.textContent = `Nas próximas 24h: ${tempTxt}, ${rainTxt}, ${gustTxt} — ${riskTxt}.`;
 
   $("pointsSummary").innerHTML = locs.map(([id, L]) => {
     const s = L.summary || {};
