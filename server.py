@@ -77,8 +77,9 @@ def latest_forecasts():
         mine = [r for r in rows if r.get("location_id") == loc]
         if not mine:
             continue
-        run = max(r["run_timestamp"] for r in mine)
-        sel = sorted((r for r in mine if r["run_timestamp"] == run), key=lambda r: r["target_time"])
+        run = mine[-1]["run_timestamp"]   # ultima coleta appendada no arquivo
+        by_target = {r["target_time"]: r for r in mine if r["run_timestamp"] == run}  # duplicadas: ultima vence
+        sel = [by_target[k] for k in sorted(by_target)]
 
         def extremum(key, fn):
             vals = [r for r in sel if r.get(key) not in (None, "")]

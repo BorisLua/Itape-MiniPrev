@@ -7,10 +7,11 @@ Nivel 2: se existir bias_stats.json (de bias_corrector.py), o painel exibe
 Nivel 3: se existir model_weights.json (de train_model.py), temperatura e
 chuva usam o ML local (Ridge no residuo / Logistica). Fallback por variavel:
 N3 -> N2 -> cru (N1). O CSV continua gravando a previsao crua.
-Ensemble: a previsao base e a mistura ponderada de 3 modelos gratuitos do
+Ensemble: a previsao base e a mistura ponderada de 6 modelos gratuitos do
 Open-Meteo (pesos pelo MAE recente de 14 dias quando ha historico; senao,
-pesos iguais), com chuva calibrada (Platt) e os indices de Raio, Enchente
-e Neblina. Resumo da corrida em last_snapshot.json (< 10 KB).
+pesos iguais; uso por modelo em model_usage no snapshot), com chuva
+calibrada (Platt) e os indices de Raio, Enchente e Neblina. Resumo da
+corrida em last_snapshot.json (< 10 KB) e API publica em api/v1/*.json.
 Uso:  python forecaster.py
 """
 import csv
@@ -32,7 +33,8 @@ OBS_PATH = Path(__file__).with_name("observations_log.csv")
 BIAS_PATH = Path(__file__).with_name("bias_stats.json")
 MODEL_PATH = Path(__file__).with_name("model_weights.json")
 SNAPSHOT_PATH = Path(__file__).with_name("last_snapshot.json")
-MODELS = ("ecmwf_ifs025", "gfs_seamless", "icon_seamless")
+MODELS = ("ecmwf_ifs025", "gfs_seamless", "icon_seamless",
+          "gem_seamless", "bom_access_global", "meteofrance_seamless")
 HORIZON_HOURS = 24          # painel e log: proximas 24h
 API = "https://api.open-meteo.com/v1/forecast"
 HOURLY = ("temperature_2m,dew_point_2m,relative_humidity_2m,precipitation,"
@@ -159,7 +161,7 @@ def load_obs_index():
 def ensemble_weights(run_hour):
     """Pesos por modelo pelo MAE de temperatura dos ultimos 14 dias (janela
     movel sobre o historico ja ocorrido). Sem historio suficiente: iguais."""
-    equal = ([1.0 / len(MODELS)] * len(MODELS), {m: None for m in MODELS})
+    equal = ([1.0 / len(MODELS)] * len(MODELS), {m: None for m in MODELS}, {m: 0 for m in MODELS})
     idx = load_obs_index()
     if not idx or not CSV_PATH.exists():
         return equal
@@ -183,12 +185,14 @@ def ensemble_weights(run_hour):
                     acc[m][1] += 1
     maes = {m: (acc[m][0] / acc[m][1] if acc[m][1] >= 10 else None) for m in MODELS}
     have = [v for v in maes.values() if v is not None]
+    counts = {m: acc[m][1] for m in MODELS}
     if len(have) < 2:
-        return equal
+        return [1.0 / len(MODELS)] * len(MODELS), {m: None for m in MODELS}, counts
     fill = sum(have) / len(have)            # modelo sem historio entra com o MAE medio
     inv = [1.0 / ((maes[m] if maes[m] is not None else fill) + 0.5) for m in MODELS]
     tot = sum(inv)
-    return [v / tot for v in inv], {m: (round(maes[m], 3) if maes[m] is not None else None) for m in MODELS}
+    return ([v / tot for v in inv],
+            {m: (round(maes[m], 3) if maes[m] is not None else None) for m in MODELS}, counts)
 
 
 def recent_rain_hours(run_hour):
@@ -336,7 +340,7 @@ def fog_risk(spread, hum, wind, hour):
     if spread is not None:
         s_spread = 35.0 if spread <= 1 else 28.0 if spread <= 2 else 15.0 if spread <= 3 else 6.0 if spread <= 4 else 0.0
         if s_spread:
-            parts.append(f"spread {fmt(spread)} °C")
+            parts.append("temperatura quase igual ao ponto de orvalho")
     s_hum = min(max((hum - 70) / 30.0, 0.0), 1.0) * 30 if hum is not None else 0.0
     if hum is not None and hum >= 85:
         parts.append(f"umidade {fmt(hum, 0)}%")
@@ -579,11 +583,11 @@ def process(loc_id, cfg, run_hour, writer, bias_combo=None, model=None,
                                rain_cal_value, v["wind_gusts_10m"], score,
                                spread, v["relative_humidity_2m"], v["cloud_cover"], v["cape"],
                                tend, v["precipitation"], lk_s, fl_s, fg_s,
-                               model_temps[0], model_temps[1], model_temps[2]])
+                               *model_temps])
     return summ
 
 
-def save_snapshot(summaries, run_hour, weights, maes, calib):
+def save_snapshot(summaries, run_hour, weights, maes, calib, model_counts=None):
     """Resumo leve (< 10 KB) da corrida para HUD/bot consumir."""
     def r3(v):
         return None if v is None else round(float(v), 3)
@@ -620,8 +624,7 @@ def save_snapshot(summaries, run_hour, weights, maes, calib):
                        "cloud": [r3(h[8]) for h in hh], "cape": [r3(h[9]) for h in hh],
                        "tend": [r3(h[10]) for h in hh], "precip": [r3(h[11]) for h in hh],
                        "raio": [h[12] for h in hh], "ench": [h[13] for h in hh], "nebl": [h[14] for h in hh],
-                       "t_ecmwf": [r3(h[15]) for h in hh], "t_gfs": [r3(h[16]) for h in hh],
-                       "t_icon": [r3(h[17]) for h in hh]},
+                       "model_temps": {m: [r3(h[15 + i]) for h in hh] for i, m in enumerate(MODELS)}},
         }
     level = "N3" if any(s["lvl_temp"] == "N3" for s in summaries.values()) else \
         "N2" if any(s["adj_used"] for s in summaries.values()) else "N1"
@@ -629,6 +632,9 @@ def save_snapshot(summaries, run_hour, weights, maes, calib):
             "models": list(MODELS),
             "weights": {m: round(weights[i], 3) for i, m in enumerate(MODELS)},
             "model_mae_14d_temp": maes,
+            "model_usage": {m: {"weight": round(weights[i], 3), "share_pct": round(weights[i] * 100, 1),
+                                "mae14d_temp": maes.get(m), "pairs14d": (model_counts or {}).get(m, 0)}
+                            for i, m in enumerate(MODELS)},
             "calibration": {"status": calib.get("status"), "n_pairs": calib.get("n"),
                             "brier_before": calib.get("brier_before"), "brier_after": calib.get("brier_after")},
             "locations": locs}
@@ -669,7 +675,7 @@ def save_public_api(snap, locs):
         write(api_dir / "status.json", {
             "api_version": "1.0.0", "generated_at": snap["generated_at"], "level": snap["level"],
             "models": snap["models"], "weights": snap["weights"],
-            "model_mae_14d_temp": snap["model_mae_14d_temp"],
+            "model_mae_14d_temp": snap["model_mae_14d_temp"], "model_usage": snap.get("model_usage"),
             "calibration": snap["calibration"], "locations": list(locs.keys()),
             "endpoints": ["health.json", "status.json", "forecasts/latest.json",
                           "locations/centro.json", "locations/vila_rio_branco.json", "index.json"]})
@@ -694,7 +700,7 @@ def main():
     new_file = ensure_forecast_header()
     bias_by_loc, bias_meta = load_bias()
     model = load_model()
-    weights, maes = ensemble_weights(run_hour)
+    weights, maes, model_counts = ensemble_weights(run_hour)
     calib = fit_calibration(run_hour)
     soil = recent_rain_hours(run_hour)
     summaries = {}
@@ -711,7 +717,7 @@ def main():
             except Exception as exc:  # sem rede num ponto nao derruba o outro
                 print(f"ERRO em {loc_id}: {exc}", file=sys.stderr)
         f.flush()
-    conf_of = save_snapshot(summaries, run_hour, weights, maes, calib)
+    conf_of = save_snapshot(summaries, run_hour, weights, maes, calib, model_counts)
 
     # Painel comparativo (proximas 24h): modelo cru x ajustado local
     print(f"Itape-MiniPrev  {run_hour:%d/%m %H:%M}  (America/Sao_Paulo)  ->  {CSV_PATH.name}")
@@ -742,9 +748,9 @@ def main():
     if calib["status"] == "calibrada":
         print(f"Calibracao de chuva ativa (Platt): Brier teste {calib['brier_before']} -> {calib['brier_after']} (n={calib['n']}).")
     elif calib["status"] == "aguardando_dados":
-        print("Aviso: calibracao aguardando mais historico — probabilidade do ensemble mantida.")
+        print("Aviso: calibracao aguardando mais historico — probabilidade do modelo mantida.")
     else:
-        print("Aviso: calibracao sem ganho no teste — probabilidade do ensemble mantida.")
+        print("Aviso: calibracao sem ganho no teste — probabilidade do modelo mantida.")
     if any(s["lvl_temp"] == "N3" or s["lvl_rain"] in ("N3", "Cal") for s in summaries.values()):
         print(f"Nivel 3 ativo (model_weights.json {model.get('trained_at', '?')}) — "
               + " | ".join(lvl_line(s) for s in summaries.values())
@@ -753,7 +759,7 @@ def main():
         print("Aviso: sem bias_stats.json/model_weights.json — Ajustado = cru "
               "(rode bias_corrector.py e/ou train_model.py).")
     elif not any(s["adj_used"] for s in summaries.values()):
-        print("Aviso: sem correcao valida (modelo/vies insuficientes) — Ajustado = cru.")
+        print("Aviso: sem correcao valida (modelo/vies insuficientes) — valores = previsao original.")
     else:
         print(f"Nivel 2 ativo (bias_stats.json {bias_meta.get('generated_at', '?')}) — "
               + " | ".join(lvl_line(s) for s in summaries.values())

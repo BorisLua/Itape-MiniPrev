@@ -195,16 +195,16 @@
     <div class="grid2" style="margin-top:16px">
       <div class="card">
         <h2>Centro — detalhe hora a hora</h2>
-        <p class="muted" style="margin:4px 0 8px">Ensemble (temp. do blend + modelos), chuva crua/calibrada e índices locais.</p>
+        <p class="muted" style="margin:4px 0 8px">Temperatura, chuva e índices de risco, hora a hora.</p>
         <div class="scroll" style="overflow-x:auto"><table style="font-size:.82rem;white-space:nowrap">
-          <thead><tr><th>Hora</th><th>Temp</th><th>Chuva crua</th><th>Chuva cal.</th><th>Rajada</th><th>Umid.</th><th>Spread</th><th>CAPE</th><th>Tend. pressão</th><th>Raio</th><th>Enchente</th><th>Neblina</th><th>T ECMWF</th><th>T GFS</th><th>T ICON</th></tr></thead>
+          <thead><tr><th>Hora</th><th>Temp</th><th>Chuva crua</th><th>Chuva cal.</th><th>Rajada</th><th>Umid.</th><th>Dif. entre modelos</th><th>CAPE</th><th>Tend. pressão</th><th>Raio</th><th>Enchente</th><th>Neblina</th><th>Modelos (menor–maior)</th></tr></thead>
           <tbody id="detailCentro"></tbody></table></div>
       </div>
       <div class="card">
         <h2>Vila Rio Branco — detalhe hora a hora</h2>
-        <p class="muted" style="margin:4px 0 8px">Ensemble (temp. do blend + modelos), chuva crua/calibrada e índices locais.</p>
+        <p class="muted" style="margin:4px 0 8px">Temperatura, chuva e índices de risco, hora a hora.</p>
         <div class="scroll" style="overflow-x:auto"><table style="font-size:.82rem;white-space:nowrap">
-          <thead><tr><th>Hora</th><th>Temp</th><th>Chuva crua</th><th>Chuva cal.</th><th>Rajada</th><th>Umid.</th><th>Spread</th><th>CAPE</th><th>Tend. pressão</th><th>Raio</th><th>Enchente</th><th>Neblina</th><th>T ECMWF</th><th>T GFS</th><th>T ICON</th></tr></thead>
+          <thead><tr><th>Hora</th><th>Temp</th><th>Chuva crua</th><th>Chuva cal.</th><th>Rajada</th><th>Umid.</th><th>Dif. entre modelos</th><th>CAPE</th><th>Tend. pressão</th><th>Raio</th><th>Enchente</th><th>Neblina</th><th>Modelos (menor–maior)</th></tr></thead>
           <tbody id="detailVila"></tbody></table></div>
       </div>
     </div>
@@ -220,7 +220,7 @@
     <div class="levels">
       <div class="card lvl-card">
         <div class="lvl-num">Nível 1 · Base</div><h2>Modelo cru (Open-Meteo)</h2>
-        <p class="muted">A previsão original do modelo meteorológico global para o ponto, já com as 12 variáveis horárias e os indicadores derivados (tendência de pressão, spread, rajada, score de risco).</p>
+        <p class="muted">A previsão original do modelo meteorológico global para o ponto, já com as 12 variáveis horárias e os indicadores derivados (tendência de pressão, diferença entre modelos, rajada e score de risco).</p>
         <ul><li>Funciona sem nenhum dado local</li><li>É a referência contra a qual tudo é comparado</li></ul>
         <div class="lvl-status"><span class="badge info" id="lvlS1">Base</span></div>
       </div>
@@ -255,6 +255,8 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt
 const f1 = v => v === "" || v == null ? "—" : Number(v).toFixed(1);
 const WMO = {0:"Céu limpo",1:"Predominantemente limpo",2:"Parcialmente nublado",3:"Nublado",45:"Nevoa",48:"Nevoa com geada",51:"Garoa fraca",53:"Garoa",55:"Garoa forte",61:"Chuva fraca",63:"Chuva",65:"Chuva forte",80:"Pancada fraca",81:"Pancada",82:"Pancada forte",95:"Temporal",96:"Temporal com granizo",99:"Temporal com granizo forte"};
 const NAMES = {centro: "Centro", vila_rio_branco: "Vila Rio Branco"};
+const MODEL_KEYS = ["temp_ecmwf_ifs025", "temp_gfs_seamless", "temp_icon_seamless",
+                    "temp_gem_seamless", "temp_bom_access_global", "temp_meteofrance_seamless"];
 const ICON = {
   thermo: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M14 4a2 2 0 1 0-4 0v9.3a4.5 4.5 0 1 0 4 0z"/><circle cx="12" cy="18" r="1.6" fill="currentColor" stroke="none"/></svg>',
   wind: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 8h9a3 3 0 1 0-3-3M2 12h14a3 3 0 1 1-3 3M3 16h6"/></svg>',
@@ -373,27 +375,27 @@ function renderSite() {
     const spreadMean = s.ensemble_spread_c ?? (spreads.length ? spreads.reduce((a, b) => a + b, 0) / spreads.length : null);
     const conf = s.confidence || (spreadMean === null ? "—" : spreadMean <= 0.8 ? "Alta" : spreadMean <= 1.8 ? "Média" : "Baixa");
     const riskRow = (icon, nome, d) => d ? `<div class="mrow"><span><span class="micon">${icon}</span>${nome}</span><b>${d.score} · ${riskBadge(d.label)}${d.peak_time ? " às " + d.peak_time : ""}</b></div>` : "";
-    const adjRow = s.temp_adj_min ? `<div class="mrow"><span><span class="micon">${ICON.thermo}</span>Temperatura ajustada</span><b>${f1(s.temp_adj_min.temperature_2m)} – ${f1(s.temp_adj_max.temperature_2m)} °C</b></div>` : "";
     expData.push({ loc, D, rawMax: s.precip_prob_max?.precipitation_probability,
-                   calMax: pc?.precip_prob_calibrated ?? s.rain_cal_max?.precip_prob_calibrated });
+                   calMax: pc?.precip_prob_calibrated ?? s.rain_cal_max?.precip_prob_calibrated,
+                   adjMin: s.temp_adj_min?.temperature_2m, adjMax: s.temp_adj_max?.temperature_2m });
     return `<article class="card">
       <div class="loc-head"><span class="loc-name">${esc(NAMES[loc] || loc)}</span>
         <span class="muted">${esc(WMO[first.weather_code] || "—")}</span></div>
       <div class="big-temp">${f1(first.temperature_2m)}<span> °C</span></div>
-      <div class="muted">Ensemble · previsão para ${esc((first.target_time || "").slice(0, 16).replace("T", " às "))} · coleta ${esc((pack.run_timestamp || "").replace("T", " "))}</div>
+      <div class="muted">Previsão para ${esc((first.target_time || "").slice(0, 16).replace("T", " às "))} · coleta ${esc((pack.run_timestamp || "").replace("T", " "))}</div>
       <div class="metrics">
         <div class="mrow"><span><span class="micon">${ICON.thermo}</span>Temperatura (24h)</span><b>${f1(s.temp_min?.temperature_2m)} – ${f1(s.temp_max?.temperature_2m)} °C</b></div>
-        ${adjRow}
-        <div class="mrow"><span><span class="micon">${ICON.wind}</span>Confiança do ensemble</span><b>${conf}${spreadMean !== null ? " · spread " + f1(spreadMean) + " °C" : ""}</b></div>
+        <div class="mrow"><span><span class="micon">${ICON.wind}</span>Confiança do modelo</span><b>${conf}</b></div>
         <div class="mrow"><span><span class="micon">${ICON.wind}</span>Rajada máxima</span><b>${f1(s.gust_max?.wind_gusts_10m)} km/h${at(s.gust_max)}</b></div>
         <div class="mrow"><span><span class="micon">${ICON.drop}</span>Chuva</span><b>${f1(pc?.precip_prob_calibrated ?? s.rain_cal_max?.precip_prob_calibrated ?? s.precip_prob_max?.precipitation_probability)}%${at(pc)}</b></div>
         <div class="mrow"><span><span class="micon">${ICON.bolt}</span>Risco de temporal</span><b>${s.risk_max ? s.risk_max.storm_risk_score + " · " : ""}${riskBadge(s.risk_max?.storm_risk_label)}${at(s.risk_max)}</b></div>
       </div></article>`;
   }).join("") || '<div class="card"><p class="muted">Nenhuma previsão coletada ainda. Execute o forecaster para gerar a primeira coleta.</p></div>';
   const expRow = (icon, nome, d) => d ? `<div class="mrow"><span><span class="micon">${icon}</span>${nome}</span><b>${d.score} · ${riskBadge(d.label)}${d.peak_time ? " às " + d.peak_time : ""}</b></div>` : "";
-  $("expCards").innerHTML = expData.map(({ loc, D, rawMax, calMax }) => `<article class="card">
+  $("expCards").innerHTML = expData.map(({ loc, D, rawMax, calMax, adjMin, adjMax }) => `<article class="card">
       <div class="loc-head"><span class="loc-name">${esc(NAMES[loc] || loc)}</span><span class="badge warn">Experimental</span></div>
       <div class="metrics">
+        ${adjMin != null ? `<div class="mrow"><span><span class="micon">${ICON.thermo}</span>Temperatura corrigida (24h)</span><b>${f1(adjMin)} – ${f1(adjMax)} °C</b></div>` : ""}
         <div class="mrow"><span><span class="micon">${ICON.drop}</span>Chuva crua → calibrada</span><b>${f1(rawMax)}% → ${f1(calMax ?? rawMax)}%</b></div>
         ${expRow(ICON.bolt, "Risco de raio", D.raio)}
         ${expRow(ICON.drop, "Risco de enchente", D.ench)}
@@ -411,11 +413,16 @@ function renderSite() {
   $("hourlyBody").innerHTML = hours.map(t =>
     `<tr><td>${t.slice(11, 16)}</td><td>${cell(at("centro", t))}</td><td>${rain(at("centro", t))}</td><td>${cell(at("vila_rio_branco", t))}</td><td>${rain(at("vila_rio_branco", t))}</td></tr>`).join("");
   const num = (v, d = 0) => v === "" || v == null || !Number.isFinite(+v) ? "—" : (+v).toFixed(d);
-  const detail = rows => rows.map(r => `<tr><td>${(r.target_time || "").slice(11, 16)}</td><td>${num(r.temperature_2m, 1)}</td>` +
-    `<td>${num(r.precipitation_probability)}%</td><td>${num(r.precip_prob_calibrated)}%</td><td>${num(r.wind_gusts_10m)}</td>` +
-    `<td>${num(r.relative_humidity_2m)}%</td><td>${num(r.temp_dew_spread_c, 1)}</td><td>${num(r.cape)}</td>` +
-    `<td>${num(r.pressure_tendency_3h_hpa, 1)}</td><td>${num(r.lightning_risk_score)}</td><td>${num(r.flood_risk_score)}</td><td>${num(r.fog_risk_score)}</td>` +
-    `<td>${num(r.temp_ecmwf_ifs025, 1)}</td><td>${num(r.temp_gfs_seamless, 1)}</td><td>${num(r.temp_icon_seamless, 1)}</td></tr>`).join("");
+  const detail = rows => rows.map(r => {
+    const mt = MODEL_KEYS.map(k => parseFloat(r[k])).filter(Number.isFinite);
+    const range = mt.length ? Math.min(...mt).toFixed(1) + "–" + Math.max(...mt).toFixed(1) : "—";
+    const dif = mt.length >= 2 ? (Math.max(...mt) - Math.min(...mt)).toFixed(1) : "—";
+    return `<tr><td>${(r.target_time || "").slice(11, 16)}</td><td>${num(r.temperature_2m, 1)}</td>` +
+      `<td>${num(r.precipitation_probability)}%</td><td>${num(r.precip_prob_calibrated)}%</td><td>${num(r.wind_gusts_10m)}</td>` +
+      `<td>${num(r.relative_humidity_2m)}%</td><td>${dif}</td><td>${num(r.cape)}</td>` +
+      `<td>${num(r.pressure_tendency_3h_hpa, 1)}</td><td>${num(r.lightning_risk_score)}</td><td>${num(r.flood_risk_score)}</td><td>${num(r.fog_risk_score)}</td>` +
+      `<td>${range}</td></tr>`;
+  }).join("");
   if ($("detailCentro")) $("detailCentro").innerHTML = detail(LATEST.centro?.rows || []);
   if ($("detailVila")) $("detailVila").innerHTML = detail(LATEST.vila_rio_branco?.rows || []);
   drawChart(); updateMap();
@@ -471,6 +478,7 @@ async function loadFromSnapshot() {
       lightning_risk_score: h.raio?.[i] ?? "", flood_risk_score: h.ench?.[i] ?? "", fog_risk_score: h.nebl?.[i] ?? "",
       temp_ecmwf_ifs025: h.t_ecmwf?.[i] ?? "", temp_gfs_seamless: h.t_gfs?.[i] ?? "", temp_icon_seamless: h.t_icon?.[i] ?? "",
       weather_code: i === 0 ? (L.weather_code ?? "") : "" }));
+    rows.forEach((r, i) => { for (const [m, arr] of Object.entries(h.model_temps || {})) r[`temp_${m}`] = arr[i] ?? ""; });
     const extremum = (arr, key, max) => {
       let best = null;
       (arr || []).forEach((v, i) => { if (v !== null && v !== "" && (best === null || (max ? v > arr[best] : v < arr[best]))) best = i; });

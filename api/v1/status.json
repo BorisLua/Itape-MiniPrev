@@ -5,17 +5,64 @@
  "models": [
   "ecmwf_ifs025",
   "gfs_seamless",
-  "icon_seamless"
+  "icon_seamless",
+  "gem_seamless",
+  "bom_access_global",
+  "meteofrance_seamless"
  ],
  "weights": {
-  "ecmwf_ifs025": 0.333,
-  "gfs_seamless": 0.333,
-  "icon_seamless": 0.333
+  "ecmwf_ifs025": 0.167,
+  "gfs_seamless": 0.167,
+  "icon_seamless": 0.167,
+  "gem_seamless": 0.167,
+  "bom_access_global": 0.167,
+  "meteofrance_seamless": 0.167
  },
  "model_mae_14d_temp": {
   "ecmwf_ifs025": null,
   "gfs_seamless": null,
-  "icon_seamless": null
+  "icon_seamless": null,
+  "gem_seamless": null,
+  "bom_access_global": null,
+  "meteofrance_seamless": null
+ },
+ "model_usage": {
+  "ecmwf_ifs025": {
+   "weight": 0.167,
+   "share_pct": 16.7,
+   "mae14d_temp": null,
+   "pairs14d": 0
+  },
+  "gfs_seamless": {
+   "weight": 0.167,
+   "share_pct": 16.7,
+   "mae14d_temp": null,
+   "pairs14d": 0
+  },
+  "icon_seamless": {
+   "weight": 0.167,
+   "share_pct": 16.7,
+   "mae14d_temp": null,
+   "pairs14d": 0
+  },
+  "gem_seamless": {
+   "weight": 0.167,
+   "share_pct": 16.7,
+   "mae14d_temp": null,
+   "pairs14d": 0
+  },
+  "bom_access_global": {
+   "weight": 0.167,
+   "share_pct": 16.7,
+   "mae14d_temp": null,
+   "pairs14d": 0
+  },
+  "meteofrance_seamless": {
+   "weight": 0.167,
+   "share_pct": 16.7,
+   "mae14d_temp": null,
+   "pairs14d": 0
+  }
  },
  "calibration": {
   "status": "aguardando_dados",
