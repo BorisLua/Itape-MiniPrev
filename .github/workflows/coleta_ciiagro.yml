@@ -1,0 +1,35 @@
+name: Coleta CIIAGRO Itapetininga (a cada 3h)
+
+on:
+  schedule:
+    - cron: "15 */3 * * *"   # a cada 3h (offset :15 para nao colidir com coleta.yml)
+  workflow_dispatch:         # botao manual na aba Actions
+
+permissions:
+  contents: write
+
+concurrency:
+  group: coleta-ciiagro
+  cancel-in-progress: false
+
+jobs:
+  ciiagro:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Coletar e agregar estacao CIIAGRO Itapetininga (id=29)
+        run: python collect_ciiagro.py
+      - name: Publicar ciiagro_hourly_log.csv
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add ciiagro_hourly_log.csv
+          if git diff --cached --quiet; then
+            echo "Sem mudancas."
+          else
+            git commit -m "coleta CIIAGRO $(date -u +%F_%H:%M)UTC"
+            git push
+          fi
