@@ -200,6 +200,12 @@
   <section id="viewAdmin">
     <div class="cards" id="statCards" style="grid-template-columns:repeat(auto-fit,minmax(190px,1fr))"></div>
 
+    <div class="card" style="margin-bottom:16px">
+      <h2>Monitoramento do modelo</h2>
+      <p class="muted" style="margin:6px 0 12px">Snapshot atual, nível do Rio Itapetininga, estação CIIAGRO e quanto cada modelo do ensemble está sendo usado (peso, erro recente e pares).</p>
+      <div id="monitorInfo" class="muted">Carregando…</div>
+    </div>
+
     <div class="card launch" style="margin-bottom:16px">
       <h2>Launch especial de modelo</h2>
       <p class="muted" style="margin:6px 0 14px;max-width:760px">
@@ -463,6 +469,28 @@ function renderAdmin() {
   else { setLvl("lvlS1", "Ativo agora", "ok"); setLvl("lvlS2", "Aguardando observações reais", "warn"); setLvl("lvlS3", "Aguardando 30+ pares e aprovação no teste", "warn"); }
   $("nowTxt").textContent = st.generated_at ? "Painel atualizado em " + st.generated_at.replace("T", " às ") : "";
 }
+async function loadMonitor() {
+  const el = $("monitorInfo"); if (!el) return;
+  try {
+    const snap = await (await fetch("/last_snapshot.json", { cache: "no-store" })).json();
+    let ci = null;
+    try {
+      const txt = await (await fetch("/ciiagro_hourly_log.csv", { cache: "no-store" })).text();
+      const lines = txt.trim().split(/\r?\n/), cols = lines[0].split(","), vals = lines[lines.length - 1].split(",");
+      ci = {}; cols.forEach((c, i) => ci[c.trim()] = (vals[i] ?? "").trim());
+    } catch (e) {}
+    const r = snap.river || {}, up = r.upstream_rain || {};
+    const usageRows = Object.entries(snap.model_usage || {}).map(([m, u]) =>
+      `<tr><td>${esc(m)}</td><td>${u.share_pct ?? "—"}%</td><td>${u.mae14d_temp ?? "—"}</td><td>${u.pairs14d ?? 0}</td></tr>`).join("");
+    el.innerHTML = `<table>
+      <tr><th>Snapshot</th><td>${esc(snap.generated_at || "—")} · nível ${esc(snap.level || "—")}${snap.degraded ? " · <b>degradado (" + esc((snap.failed_locations || []).join(", ")) + ")</b>" : ""}</td></tr>
+      <tr><th>Rio Itapetininga</th><td>${r.available && r.nivel_m != null ? Number(r.nivel_m).toFixed(2) + " m · " + esc(r.tendencia || "") + " · " + esc(r.data_hora || "") : esc(r.status || "nível indisponível")} · chuva Pilar do Sul 24h ${up["24h_mm"] ?? "—"} mm · 72h ${up["72h_mm"] ?? "—"} mm · 7d ${up["7d_mm"] ?? "—"} mm</td></tr>
+      <tr><th>CIIAGRO</th><td>${ci && ci.temp_c ? `${Number(ci.temp_c).toFixed(1)} °C · umidade ${ci.umidade_pct || "—"}% · chuva ${ci.precip_mm || "—"} mm · ${esc(ci.obs_time || "")} (${ci.hora_completa === "sim" ? "hora completa" : "incompleta"})` : "sem coleta ainda"}</td></tr>
+    </table>
+    <h3 style="margin:12px 0 6px;font-size:.95rem">Uso dos modelos (ensemble)</h3>
+    <table><tr><th>Modelo</th><th>Peso</th><th>Erro 14d (°C)</th><th>Pares 14d</th></tr>${usageRows || '<tr><td colspan="4">indisponível</td></tr>'}</table>`;
+  } catch (e) { el.textContent = "Monitoramento indisponível (snapshot não encontrado)."; }
+}
 async function loadAll() {
   try {
     const [st, latest, fc, ob, ln] = await Promise.all([
@@ -474,7 +502,7 @@ async function loadAll() {
     STATUS = st; LATEST = latest.data || {}; FC_ROWS = fc.data || [];
     $("loadErr").classList.add("hidden");
     $("apiDot").className = "dot"; $("apiTxt").textContent = "API v" + (st.api_version || "?") + " ativa";
-    renderAdmin();
+    renderAdmin(); loadMonitor();
     $("obsBody").innerHTML = (ob.data || []).map(r => `<tr><td>${esc(r.obs_time.replace("T", " "))}</td><td>${esc(NAMES[r.location_id] || r.location_id)}</td><td>${esc(r.temp_c || "—")}</td><td>${esc(r.choveu === "" || r.choveu == null ? "—" : (+r.choveu ? "Sim" : "Não"))}</td><td>${esc(r.rajada_kmh || "—")}</td><td><button class="btn danger" data-del="${esc(r.location_id)}|${esc(r.obs_time)}">Excluir</button></td></tr>`).join("") || '<tr><td colspan="6" class="muted">Nenhuma observação registrada.</td></tr>';
     $("fcBody").innerHTML = FC_ROWS.map(r => `<tr><td>${esc(r.run_timestamp)}</td><td>${esc(NAMES[r.location_id] || r.location_id)}</td><td>${esc(r.target_time)}</td><td>${esc(r.lead_time_hours)}h</td><td>${esc(r.temperature_2m)}</td><td>${esc(r.precipitation_probability)}%</td><td>${esc(r.wind_gusts_10m)}</td><td>${esc(r.storm_risk_score)} ${esc(r.storm_risk_label || "")}</td></tr>`).join("");
     const badge = s => s === "promovido_novo" ? '<span class="badge ok">Novo modelo promovido</span>' : s === "anterior_mantido" ? '<span class="badge warn">Modelo anterior mantido</span>' : esc(s || "—");

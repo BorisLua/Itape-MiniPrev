@@ -112,7 +112,7 @@ def load_pairs():
         with OBS_PATH.open(newline="", encoding="utf-8") as f:
             for r in csv.DictReader(f):
                 try:
-                    t = datetime.fromisoformat(r["obs_time"])
+                    t = datetime.fromisoformat(r["obs_time"]).replace(minute=0, second=0, microsecond=0)
                 except (KeyError, ValueError):
                     continue
                 obs[(r["location_id"], t.isoformat(timespec="minutes"))] = (

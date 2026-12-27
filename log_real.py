@@ -33,7 +33,7 @@ def main():
     if args.temp is None and args.choveu is None and args.rajada is None:
         p.error("informe ao menos uma observacao: --temp, --choveu ou --rajada")
     try:
-        when = datetime.fromisoformat(args.hora)
+        when = datetime.fromisoformat(args.hora).replace(minute=0, second=0, microsecond=0)
     except ValueError:
         p.error(f"--hora invalida: {args.hora!r} (use \"AAAA-MM-DD HH:MM\")")
 

@@ -109,7 +109,7 @@ def add_observation(d):
     loc = d.get("location_id")
     if loc not in LOCATIONS:
         raise ValueError("location_id invalido (use centro ou vila_rio_branco)")
-    when = datetime.fromisoformat(str(d.get("obs_time", "")))
+    when = datetime.fromisoformat(str(d.get("obs_time", ""))).replace(minute=0, second=0, microsecond=0)
     row = {"obs_time": when.isoformat(timespec="minutes"), "location_id": loc,
            "temp_c": "" if d.get("temp_c") in (None, "") else round(float(d["temp_c"]), 1),
            "choveu": "" if d.get("choveu") in (None, "") else int(d["choveu"]),
