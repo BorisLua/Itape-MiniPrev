@@ -1,0 +1,38 @@
+name: Coleta Rio Itapetininga - ANA 64065000 (a cada 3h)
+
+on:
+  schedule:
+    - cron: "30 */3 * * *"   # a cada 3h (offset :30 para nao colidir com coleta.yml/coleta_ciiagro.yml)
+  workflow_dispatch:         # botao manual na aba Actions
+
+permissions:
+  contents: write
+
+concurrency:
+  group: coleta-rio
+  cancel-in-progress: false
+
+jobs:
+  rio:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Coletar nivel do Rio Itapetininga (ANA HidroWebService 64065000)
+        env:
+          ANA_IDENTIFICADOR: ${{ secrets.ANA_IDENTIFICADOR }}
+          ANA_SENHA: ${{ secrets.ANA_SENHA }}
+        run: python collect_river.py
+      - name: Publicar river_log.csv
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add river_log.csv
+          if git diff --cached --quiet; then
+            echo "Sem mudancas."
+          else
+            git commit -m "coleta rio ANA 64065000 $(date -u +%F_%H:%M)UTC"
+            git push
+          fi
