@@ -20,7 +20,7 @@ FIELDS = ["run_at", "pairs_matched", "bias_ok", "train_ok", "model_status", "det
 
 def run_stage(script):
     r = subprocess.run([sys.executable, str(DIR / script)], cwd=DIR,
-                       capture_output=True, text=True, timeout=600)
+                       capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=600)
     return r.returncode == 0, (r.stdout + r.stderr)
 
 

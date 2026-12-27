@@ -101,7 +101,7 @@ def latest_forecasts():
 
 def run_script(name, timeout=600):
     r = subprocess.run([sys.executable, str(DIR / name)], cwd=DIR,
-                       capture_output=True, text=True, timeout=timeout)
+                       capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=timeout)
     return {"ok": r.returncode == 0, "returncode": r.returncode, "output": (r.stdout + r.stderr)[-8000:]}
 
 
@@ -243,6 +243,16 @@ class Handler(BaseHTTPRequestHandler):
                 body = (DIR / "admin.html").read_bytes()
                 self.send_response(200)
                 self.send_header("Content-Type", "text/html; charset=utf-8")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+            elif path in ("/last_snapshot.json", "/ciiagro_hourly_log.csv", "/river_log.csv"):
+                target = DIR / path.lstrip("/")
+                if not target.is_file():
+                    return self.send_error_v1("NOT_FOUND", "arquivo nao encontrado", 404)
+                body = target.read_bytes()
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json; charset=utf-8" if path.endswith(".json") else "text/csv; charset=utf-8")
                 self.send_header("Content-Length", str(len(body)))
                 self.end_headers()
                 self.wfile.write(body)
