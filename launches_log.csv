@@ -2,3 +2,4 @@ launched_at,event_name,note,bias_ok,train_ok,model_status,forecast_ok
 2026-12-26T01:21,Primeiro lançamento,,sim,sim,anterior_mantido,sim
 2026-12-26T01:35,Lançamento com o modelo definitivo,A primeira v2,sim,sim,anterior_mantido,sim
 2026-12-26T02:31,Github,,sim,sim,anterior_mantido,sim
+2026-12-27T15:38,Chuva!!!,,sim,sim,anterior_mantido,sim
