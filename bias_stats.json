@@ -1,7 +1,7 @@
 {
- "generated_at": "2026-12-27T15:38",
+ "generated_at": "2026-12-28T02:37",
  "min_pairs": 10,
- "pairs_matched": 6,
+ "pairs_matched": 7,
  "locations": {
   "centro": {
    "geral": {
@@ -192,16 +192,16 @@
   "vila_rio_branco": {
    "geral": {
     "temp_c": {
-     "n": 6,
-     "bias": 0.75
+     "n": 7,
+     "bias": 0.7
     },
     "gust_kmh": {
      "n": 0,
      "bias": null
     },
     "rain_prob": {
-     "n": 6,
-     "bias": -0.249
+     "n": 7,
+     "bias": -0.258
     }
    },
    "combinacoes": {
@@ -290,16 +290,16 @@
      "rain_prob_fonte": "sem_correcao"
     },
     "tarde|curto": {
-     "temp_c_n": 1,
-     "temp_c_bias": 0.9,
+     "temp_c_n": 2,
+     "temp_c_bias": 0.65,
      "temp_c_bias_efetivo": null,
      "temp_c_fonte": "sem_correcao",
      "gust_kmh_n": 0,
      "gust_kmh_bias": null,
      "gust_kmh_bias_efetivo": null,
      "gust_kmh_fonte": "sem_correcao",
-     "rain_prob_n": 1,
-     "rain_prob_bias": -0.36,
+     "rain_prob_n": 2,
+     "rain_prob_bias": -0.335,
      "rain_prob_bias_efetivo": null,
      "rain_prob_fonte": "sem_correcao"
     },
