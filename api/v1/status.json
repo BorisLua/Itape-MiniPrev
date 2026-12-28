@@ -1,6 +1,6 @@
 {
  "api_version": "1.0.0",
- "generated_at": "2026-12-27T22:00",
+ "generated_at": "2026-12-28T09:00",
  "level": "N1",
  "disclaimer": "Experimental, não é alerta oficial. Defesa Civil 199, Bombeiros 193.",
  "degraded": false,
@@ -87,9 +87,9 @@
    "available": true,
    "is_model_estimate": true,
    "source": "Open-Meteo (estimativa de modelo — ponto de referência Pilar do Sul, não bacia inteira)",
-   "24h_mm": 4.0,
-   "72h_mm": 6.5,
-   "7d_mm": 9.1
+   "24h_mm": 6.2,
+   "72h_mm": 7.8,
+   "7d_mm": 11.3
   }
  },
  "locations": [
