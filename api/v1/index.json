@@ -1,6 +1,6 @@
 {
  "api_version": "1.0.0",
- "generated_at": "2026-12-28T21:00",
+ "generated_at": "2026-12-29T01:00",
  "disclaimer": "Experimental, não é alerta oficial. Defesa Civil 199, Bombeiros 193.",
  "description": "API publica somente leitura do Itape-MiniPrev (Centro e Vila Rio Branco, Itapetininga/SP).",
  "endpoints": {
