@@ -77,3 +77,8 @@ obs_time,station_id,temp_c,umidade_pct,precip_mm,choveu,n_leituras,hora_completa
 2026-12-31T13:00,ciiagro_id29_itapetininga,34.50,54.5,0.00,0,2,nao,CIIAGRO / Janela do Fruticultor (id=29),medido,2026-12-31T20:40
 2026-12-31T19:00,ciiagro_id29_itapetininga,26.67,83.7,0.00,0,3,sim,CIIAGRO / Janela do Fruticultor (id=29),medido,2026-12-31T20:40
 2026-12-31T20:00,ciiagro_id29_itapetininga,26.00,88.0,0.00,0,2,nao,CIIAGRO / Janela do Fruticultor (id=29),medido,2026-12-31T20:40
+2027-01-01T00:00,ciiagro_id29_itapetininga,24.00,92.0,0.00,0,3,sim,CIIAGRO / Janela do Fruticultor (id=29),medido,2027-01-01T04:03
+2027-01-01T01:00,ciiagro_id29_itapetininga,24.00,92.0,0.00,0,3,sim,CIIAGRO / Janela do Fruticultor (id=29),medido,2027-01-01T04:03
+2027-01-01T02:00,ciiagro_id29_itapetininga,23.33,95.0,0.00,0,3,sim,CIIAGRO / Janela do Fruticultor (id=29),medido,2027-01-01T04:03
+2027-01-01T03:00,ciiagro_id29_itapetininga,23.00,95.3,0.00,0,3,sim,CIIAGRO / Janela do Fruticultor (id=29),medido,2027-01-01T04:03
+2027-01-01T04:00,ciiagro_id29_itapetininga,23.00,94.0,0.00,0,1,nao,CIIAGRO / Janela do Fruticultor (id=29),medido,2027-01-01T04:03
